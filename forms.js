@@ -19,7 +19,7 @@ const svPut=(doc,k,qs,from)=>{const vs=svVs(doc,k).filter(v=>v.from!==from);retu
 const svOk=x=>!x||/^https:\/\/(form\.naver\.com|m\.form\.naver\.com|naver\.me|docs\.google\.com\/forms|forms\.gle)\/\S+$/.test(x),svNv=x=>/^https:\/\/((m\.)?form\.naver\.com|naver\.me)\//.test(x||''),
 // 교육 번호: 월일-시분. 같은 시각에 시작하는 교육이 더 있으면 둘째부터 끝에 순서를 붙인다
 svNo=(l,s,L=[])=>{const i=L.filter(x=>x.date===l.date&&x.s===s).map(x=>x.id).sort().indexOf(l.id);return l.date.slice(5).replace('-','')+'-'+s.replace(':','')+(i>0?'-'+(i+1):'')};
-// QR에 넣을 주소. 구글폼의 「미리 채워진 링크」에 적은 교육코드 자리를 그 교육의 이름으로 바꾼다
-const svUrl=(url,l,s)=>{const c=encodeURIComponent(`${l.date} ${s} ${l.group||'개인'}`);return String(url||'').replace(new RegExp(`교육코드|${encodeURIComponent('교육코드')}`,'gi'),()=>c)};
+// QR에 넣을 주소. own은 앱이 만든 폼: 교육 번호(id)로 세므로 단체 이름을 넣지 않는다. 구글폼의 「미리 채워진 링크」에 적은 교육코드 자리를 그 교육의 이름으로 바꾼다
+const svUrl=(url,l,s,own)=>{const c=encodeURIComponent(`${l.date} ${s} ${own?l.id:l.group||'개인'}`);return String(url||'').replace(new RegExp(`교육코드|${encodeURIComponent('교육코드')}`,'gi'),()=>c)};
 root.KD={fill,LOGF,SVD,S5,CK,CKN,OX,ckRows,ckKey,ckId,mon,svVs,svAt,svPut,svUrl,svOk,svNv,svNo};if(typeof module!=='undefined')module.exports=root.KD;
 })(typeof window!=='undefined'?window:globalThis);
