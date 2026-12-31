@@ -75,6 +75,6 @@ const GH={REPO,open,dump,blobSha,saved,now:null,
  async link(o,t){const s=await open({owner:o,token:t});try{await s.check()}catch(e){s.close();throw e}root.localStorage.setItem(KEY,JSON.stringify({o,t}));if(GH.now)GH.now.close();return GH.now=s},
  unlink(){root.localStorage.removeItem(KEY);if(GH.now)GH.now.close();GH.now=null},
  // 앱이 쓰는 기능. sample은 관리자가 이 기기에 Claude 열쇠를 넣었을 때만 있다(claude.js)
- cap:n=>n==='assets'?GH.now&&GH.now.assets:n==='sample'?(root.CLD&&root.CLD.on()?root.CLD:null):n==='tts'&&root.speechSynthesis?{speak:t=>{const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';root.speechSynthesis.cancel();root.speechSynthesis.speak(u);return Promise.resolve()},stop:async()=>root.speechSynthesis.cancel()}:null};
+ cap:n=>n==='assets'?GH.now&&GH.now.assets:n==='sample'?(root.CLD&&root.CLD.on()?root.CLD:null):n==='tts'&&root.speechSynthesis?{speak:t=>new Promise(r=>{const u=GH.u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.onend=u.onerror=()=>r();root.speechSynthesis.cancel();root.speechSynthesis.speak(u)}),stop:async()=>root.speechSynthesis.cancel()}:null};
 if(typeof module!=='undefined'&&module.exports)module.exports=GH;else root.GH=GH;
 })(typeof window!=='undefined'?window:globalThis);
