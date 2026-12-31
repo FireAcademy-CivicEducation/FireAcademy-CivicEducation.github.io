@@ -1,5 +1,5 @@
 // 저장하는 곳. 관리자 자료(adm)와 팀 자료(team)를 GitHub 비공개 저장소 2개에 나눠 둔다. 올리고 받는 일은 gh.js가 한다
-const COL={lessons:'team',checks:'team',reports:'team',items:'team',laws:'team',tmr:'team',mtg:'team',members:'team',fix:'team',conf:'team',logs:'team',sheets:'team',sv:'team',mats:'adm',asks:'adm',todos:'adm',me:'adm',tel:'adm',certs:'adm',files:'adm',set:'adm',lock:'adm',news:'team',base:'team'};
+const COL={lessons:'team',checks:'team',reports:'team',items:'team',laws:'team',tmr:'team',mtg:'team',members:'team',fix:'team',conf:'team',logs:'team',sheets:'team',sv:'team',mats:'adm',asks:'adm',todos:'adm',me:'adm',tel:'adm',certs:'adm',files:'adm',set:'adm',lock:'adm',base:'team'};
 const D=Object.fromEntries(Object.keys(COL).map(k=>[k,[]]));D.conf={};
 const STO={db:null,mode:'',subs:{},want:new Set(),got:{},on:()=>{},fail:()=>{},net:()=>{}};
 const path=c=>`${COL[c]}/db/${c}`,wait=ms=>new Promise(r=>setTimeout(r,ms)),strip=({id,...x})=>x;
