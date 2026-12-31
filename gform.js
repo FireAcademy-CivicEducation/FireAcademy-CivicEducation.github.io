@@ -1,5 +1,5 @@
 // 구글폼 만족도 설문. 앞부분은 사용자의 구글 계정에서 도는 글(Apps Script)을 만들고, 뒷부분은 팀 저장소에 모인 집계(db/svr.json)를 읽는다
-// 앱은 구글에 바로 묻지 않는다. 구글 쪽 글이 5분마다 새 응답을 세어 숫자만 넣는다. 글로 적은 답과 이름은 넣지 않는다
+// 앱은 구글에 바로 묻지 않는다. 구글 쪽 글이 응답을 제출할 때마다(놓친 것은 5분마다) 세어 숫자만 넣는다. 글로 적은 답과 이름은 넣지 않는다
 (function(root){
 // 아래 함수는 구글 계정에서 돈다. 앱에서는 부르지 않고 글로만 꺼내 쓴다
 function GAS(){
@@ -14,19 +14,19 @@ function start(){
     V[k+n]=make(k,sig);now[k]=k+n;P.setProperty('F:'+k+n,JSON.stringify(V[k+n]));
   });
   Object.keys(V).forEach(function(v){var on=now[V[v].k]===v;if(on===!V[v].end)return;if(on)delete V[v].end;else V[v].end=Date.now();P.setProperty('F:'+v,JSON.stringify(V[v]))});
-  var last=edit(function(D){
-    var m=D.main=D.main||{};m.last=m.last||{};m.f=m.f||{};m.url={};
-    Object.keys(now).forEach(function(k){var v=now[k];m.f[v]={k:k,qs:SET[k].qs};m.url[k]={v:v,url:V[v].url,res:V[v].res}});
-    m.at=new Date().toISOString();return m.last;
-  });
-  P.setProperty('LAST',JSON.stringify(last));
-  ScriptApp.getProjectTriggers().forEach(function(t){if(t.getHandlerFunction()==='collect')ScriptApp.deleteTrigger(t)});
+  ScriptApp.getProjectTriggers().forEach(function(t){if(['collect','sent'].indexOf(t.getHandlerFunction())>=0)ScriptApp.deleteTrigger(t)});
   ScriptApp.newTrigger('collect').timeBased().everyMinutes(5).create();
+  var fast=1;try{Object.keys(now).forEach(function(k){ScriptApp.newTrigger('sent').forForm(V[now[k]].id).onFormSubmit().create()})}catch(e){fast=0}
+  keep(P,edit(function(D){
+    var m=D.main=D.main||{};m.last=m.last||{};m.seen=m.seen||{};m.f=m.f||{};m.url={};m.fast=fast;
+    Object.keys(now).forEach(function(k){var v=now[k];m.f[v]={k:k,qs:SET[k].qs};m.url[k]={v:v,url:V[v].url,res:V[v].res}});
+    m.at=new Date().toISOString();return [m.last,m.seen];
+  }));
   Object.keys(now).forEach(function(k){
     var c=0;try{var r=UrlFetchApp.fetch(V[now[k]].url,{followRedirects:false,muteHttpExceptions:true});c=r.getResponseCode()}catch(e){}
     log.push(SET[k].n+(c===200?': 됨':': 폼은 만들었지만 누구나 열 수 있는지 확인해 주세요. '+V[now[k]].edit));
   });
-  Logger.log('끝났습니다. 비서 앱을 새로 열면 QR이 나옵니다.\n'+log.join('\n'));
+  Logger.log('끝났습니다. 비서 앱을 새로 열면 QR이 나옵니다.\n'+(fast?'응답은 제출하는 즉시 셉니다.\n':'응답은 5분마다 셉니다.\n')+log.join('\n'));
 }
 // 만든 폼의 목록. 폼 하나를 속성 하나에 적는다
 function forms(P){var V={};P.getKeys().forEach(function(n){if(n.indexOf('F:')===0)V[n.slice(2)]=JSON.parse(P.getProperty(n))});return V}
@@ -43,28 +43,38 @@ function make(k,sig){
   if(f.setPublished)f.setPublished(true);
   return {k:k,sig:sig,id:f.getId(),c:c.getId(),q:ids,url:f.createResponse().withItemResponse(c.createResponse(CODE)).toPrefilledUrl(),res:f.getSummaryUrl(),edit:f.getEditUrl()};
 }
-// 5분마다 저절로 돈다. 새 응답이 없으면 GitHub에 묻지도 않는다
-function collect(){
-  var K=LockService.getScriptLock();if(!K.tryLock(1000))return;
+// 설문을 제출하면 곧바로 돈다. 여러 명이 한꺼번에 내면 하나만 기다렸다가 모아서 센다
+function sent(){var C=CacheService.getScriptCache();if(C.get('WAIT'))return;C.put('WAIT','1',60);gather(30000,C)}
+// 5분마다 저절로 돈다. 바로 세지 못한 응답이 있으면 여기서 센다. 새 응답이 없으면 GitHub에 묻지도 않는다
+function collect(){gather(1000)}
+function gather(ms,C){
+  var K=LockService.getScriptLock(),ok=K.tryLock(ms);
+  if(C){if(ok)Utilities.sleep(1500);C.remove('WAIT')} // 지운 뒤에 온 응답은 다음 차례가 센다
+  if(!ok)return;
   try{
-    var P=PropertiesService.getScriptProperties(),V=forms(P),L=JSON.parse(P.getProperty('LAST')||'{}'),end=Date.now()-20000,got={},any=0;
+    // LAST까지는 모두 셌다. 조금 늦게 나타나는 응답이 있어 LAST는 20초 앞까지만 옮기고, 그 뒤의 것은 센 표시를 SEEN에 둔다
+    var P=PropertiesService.getScriptProperties(),V=forms(P),L=JSON.parse(P.getProperty('LAST')||'{}'),S=JSON.parse(P.getProperty('SEEN')||'{}'),end=Date.now()-20000,got={},any=0;
     Object.keys(V).forEach(function(v){
-      if(V[v].end&&V[v].end<Date.now()-30*864e5)return; // 문항을 고치기 전의 폼은 30일까지만 본다
+      if(V[v].end&&(C||V[v].end<Date.now()-30*864e5))return; // 문항을 고치기 전의 폼은 5분마다 30일까지만 본다
       var a;try{a=FormApp.openById(V[v].id).getResponses(new Date(L[v]||0))}catch(e){return}
-      a=a.map(function(r){return {t:r.getTimestamp().getTime(),i:r.getItemResponses().map(function(x){return [x.getItem().getId(),x.getResponse()]})}}).filter(function(r){return r.t>(L[v]||0)&&r.t<=end});
-      if(a.length){got[v]=a;any=1}
+      a=a.map(function(r){return {t:r.getTimestamp().getTime(),r:r}}).filter(function(x){return x.t>(L[v]||0)}).map(function(x){return {t:x.t,s:hash(x.r.getId()).replace(/-/g,'').slice(0,12),i:x.r.getItemResponses().map(function(y){return [y.getItem().getId(),y.getResponse()]})}});
+      if(a.some(function(r){return (S[v]||[]).indexOf(r.s)<0})){got[v]=a;any=1}
     });
     if(!any)return;
     var last=edit(function(D){
-      var got1=0;
-      var m=D.main=D.main||{};m.last=m.last||{};m.f=m.f||{};
-      Object.keys(got).forEach(function(v){if(!m.f[v])return;got1=1;got[v].forEach(function(r){if(r.t>(m.last[v]||0))add(D,v,m.f[v],r,V[v])});got[v].forEach(function(r){m.last[v]=Math.max(m.last[v]||0,r.t)})});
+      var got1=0,m=D.main=D.main||{};m.last=m.last||{};m.seen=m.seen||{};m.f=m.f||{};
+      Object.keys(got).forEach(function(v){
+        if(!m.f[v])return;got1=1;var o=m.last[v]||0,q=m.seen[v]||[],n=o;
+        got[v].forEach(function(r){if(r.t>o&&q.indexOf(r.s)<0)add(D,v,m.f[v],r,V[v]);if(r.t<=end)n=Math.max(n,r.t)});
+        m.last[v]=n;m.seen[v]=got[v].filter(function(r){return r.t>n}).map(function(r){return r.s});
+      });
       if(!got1)return null; // 집계 파일이 지워졌다. 「실행」을 다시 누르면 처음부터 센다
-      m.at=new Date().toISOString();return m.last;
+      m.at=new Date().toISOString();return [m.last,m.seen];
     });
-    if(last)P.setProperty('LAST',JSON.stringify(last));
+    if(last)keep(P,last);
   }finally{K.releaseLock()}
 }
+function keep(P,x){P.setProperty('LAST',JSON.stringify(x[0]));P.setProperty('SEEN',JSON.stringify(x[1]))}
 // 응답 하나를 그 교육의 숫자에 더한다. 글로 적은 답은 몇 명이 적었는지만 센다
 function add(D,v,F,r,f){
   var m={};r.i.forEach(function(x){m['i'+x[0]]=x[1]});
@@ -98,7 +108,7 @@ function hash(s){return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5,s,
 }
 const body=()=>{const s=GAS.toString();return s.slice(s.indexOf('{')+1,s.lastIndexOf('}')).trim()};
 // 앱에 적힌 지금의 문항을 넣어 글을 만든다. 열쇠는 넣지 않는다
-const script=(owner,set,s5)=>`// 비서 앱 만족도 설문. 위쪽의 「실행」을 한 번 누르면 구글폼 ${Object.keys(set).length}개를 만들고, 그 뒤로 5분마다 응답 수를 비서 앱에 넣습니다.\n${body()}\nvar OWNER=${JSON.stringify(owner)},CODE='교육코드',S5=${JSON.stringify(s5)};\nvar SET=${JSON.stringify(set,null,1)};\n`;
+const script=(owner,set,s5)=>`// 비서 앱 만족도 설문. 위쪽의 「실행」을 한 번 누르면 구글폼 ${Object.keys(set).length}개를 만들고, 그 뒤로 응답이 올 때마다 그 수를 비서 앱에 넣습니다.\n${body()}\nvar OWNER=${JSON.stringify(owner)},CODE='교육코드',S5=${JSON.stringify(s5)};\nvar SET=${JSON.stringify(set,null,1)};\n`;
 // 집계 읽기. L은 svr 묶음의 문서들
 const main=L=>L.find(x=>x.id==='main')||{},link=(L,k)=>((main(L).url||{})[k])||null,docs=(L,id)=>L.filter(x=>x.id===id||x.id.startsWith(id+'~'));
 // 여러 교육의 숫자를 문항 이름으로 합친다
