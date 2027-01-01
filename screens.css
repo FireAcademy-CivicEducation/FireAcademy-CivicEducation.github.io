@@ -74,5 +74,3 @@
 .mb.todo h2{font-size:21px!important}.mb.todo .go{min-height:48px;font-size:16px}.mb.todo .ls .r{font-size:16px;padding-top:9px;margin-top:9px;display:flex!important}
 @media(max-width:350px){.mb.doc .sh .bx{display:none}.today .bl{font-size:15px;padding:8px 10px}.mb.sc .in{padding:12px 14px;gap:5px}}
 /* 입구 */
-.sc.gate.a{--bg:#1634a8}.sc.gate.b{--bg:#22303a}[data-m=lt] .sc.gate.a{--bg:#1b46e0;--ink:#fff}[data-m=lt] .sc.gate.b{--bg:#fbfcfd}[data-m=dk] .sc.gate.a{--bg:#0f236f}[data-m=dk] .sc.gate.b{--bg:#15212a}
-.gate .in{justify-content:center;align-items:center}.sc.gate h2{font-size:clamp(34px,13cqw,72px)}

@@ -10,11 +10,11 @@ const make=()=>{el=document.createElement('figure');el.className='mdf '+LOOK;el.
 let ld=0;const need=()=>{const o=document.getElementById('dt');if(LOOK!=='ilgu'||ld||!el||!el.isConnected||el.closest('#gw')&&!o.hidden)return;ld=1;load()};
 let v3=null,rest=false;try{rest=localStorage.getItem('as-rest')==='1'}catch(e){}
 const word=()=>rest?'움직임 켜기':'움직임 멈추기';
-const load=async()=>{const e=el,on=x=>e.classList.toggle('g3',x);try{const v=await(await import('./ilgu/view.js')).make(on);v.set(at);e.firstChild.append(v.cv);v3=v;v.pause(rest);if(e.closest('#gw'))v.hi()}catch(x){on(false)}};
+const load=async()=>{const e=el,on=x=>e.classList.toggle('g3',x);try{const v=await(await import('./ilgu/view.js')).make(on);v.set(at);e.firstChild.append(v.cv);v3=v;v.pause(rest);if(e.closest('#gw')&&!e.closest('.run'))v.hi()}catch(x){on(false)}};
 // 새 그림을 위에 올려 나타나게 하고, 다 나타난 뒤에 앞 그림을 내린다. 둘이 함께 흐려져 얼굴이 두 겹으로 보이는 일이 없다
 const show=async k=>{if(!el||k===at)return;const q=x=>el.querySelector(`[data-k="${x}"]`),n=q(k);at=k;if(v3)v3.set(k);el.querySelector('b').textContent=SAY[k];try{await n.decode()}catch(e){}if(at!==k)return;const old=el.querySelector('.on.up')||el.querySelector('.on');if(old===n)return;for(const i of el.querySelectorAll('img'))i.className=i===old?'on':'';void n.offsetWidth;n.className='on up';setTimeout(()=>{if(at===k)for(const i of el.querySelectorAll('img'))i.className=i===n?'on':''},260)};
 // 단추의 얼굴
 const button=()=>{const i=document.querySelector('#jv img');if(!i)return;const k=Date.now()<doneTo?'done':late()?'alert':'calm';if(k!==bt){bt=k;i.src=`room/${LOOK}-${k}-face.webp`}};
 const up=()=>{button();if(el&&el.isConnected)show(now());clearTimeout(tm);const n=Date.now(),t=[doneTo,alertTo].filter(x=>x>n);if(t.length)tm=setTimeout(up,Math.min(...t)-n+20)};
 // 입구에서 맞이하기. 같은 일구를 입구로 옮겨 쓰므로 3D는 한 번만 받는다
-return {up,gate(){if(!el)make();const g=document.getElementById('gw');if(el.parentNode!==g)g.append(el);up();if(v3)v3.hi();else setTimeout(need,300)},mount(){const p=document.getElementById('mf');if(p){if(!el)make();p.replaceWith(el);el.querySelector('b').textContent=SAY[at]}up();need()},open(){alertTo=late()?Date.now()+5000:0},done(){doneTo=Date.now()+2800;up()},at:()=>at,now,v:()=>v3}})();
+return {up,gate(){if(!el)make();const g=document.getElementById('gw');if(el.parentNode!==g)g.append(el);up();if(v3){v3.home();v3.hi()}else setTimeout(need,300)},act:(s,a)=>{if(v3)v3.act(s,a)},rest:()=>rest,mount(){const p=document.getElementById('mf');if(p){if(!el)make();if(v3)v3.home();p.replaceWith(el);el.querySelector('b').textContent=SAY[at]}up();need()},open(){alertTo=late()?Date.now()+5000:0},done(){doneTo=Date.now()+2800;up()},at:()=>at,now,v:()=>v3}})();

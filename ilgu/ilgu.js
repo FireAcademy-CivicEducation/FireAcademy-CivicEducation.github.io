@@ -33,17 +33,18 @@ const ring=(T_,a,y,k=0)=>{const[w,d]=tab(T_,y),[c,s]=sq(a,2.35);return V3(c*(w+k
 const HY=214,HH=138;
 function headP(a,f,k=0){const n=Math.cos(f),r0=Math.sin(f),e=n<0?2.75:2.15,r=Math.pow(1-Math.pow(Math.abs(n),e),1/e)||0,wide=1+.035*cl(-n*1.6,-1,1),[c,s]=sq(a,2.12);
  const p=V3(c*r*(139*wide+k),HY+HH+n*(HH+k)-0,s*r*(139*wide+k)-4);const m=Math.exp(-((p.x/56)**2+((p.y-336)/46)**2));if(p.z>0)p.z+=15*m*ss(p.z/60);return p}
-export const STATES={idle:{},listen:{browUp:.7,smile:.3},think:{lookX:.8,lookUp:.8,browIn:.5,flat:.7},talk:{browUp:.3},notice:{browUp:1,open:.75},done:{joy:1,open:.7}};
+export const STATES={idle:{},listen:{browUp:.7,smile:.3},think:{lookX:.8,lookUp:.8,browIn:.5,flat:.7},talk:{browUp:.3},notice:{browUp:1,open:.75},done:{joy:1,open:.7},run:{open:.55,browUp:.6},reach:{open:.25,browUp:.8}};
 const KEYS=['joy','lookX','lookUp','browUp','browIn','open','round','smile','flat'];
-const DUR={bow:2.6,wave:3,point:3,look:3.6};
+const DUR={bow:2.6,wave:3,point:3,look:3.6},RUN=15;
 export class Ilgu{
  constructor(){this.object=new T.Group();this.v=Object.fromEntries(KEYS.map(k=>[k,0]));this.v.blink=0;this.state='idle';this.act=null;this.t=0;this.ta=0;this.tb=2;this.ts=0;this.syl=[0,0];this.onend=null;this.sp={l:0,lv:0,r:0,rv:0};this.build();this.pose(this.target(),1);this.face()}
  async load(){return this}
  build(){const R=new T.Group();R.scale.setScalar(1/540);R.position.y=-.5;this.object.add(R);const N=this.n={};const grp=(k,p,x,y,z)=>{const g=N[k]=new T.Group();g.position.set(x,y,z);p.add(g);return g};
   const hips=grp('hips',R,0,0,0),chest=grp('chest',hips,0,70,0),B=new T.Group();B.position.y=-70;chest.add(B);
   // 아랫몸
-  part(hips,surf((u,v)=>{const a=-u*2*Math.PI;if(v<.04)return ring(LO,a,0).multiply(V3(v/.04,1,v/.04));if(v>.96){const p=ring(LO,a,104);return p.multiply(V3((1-v)/.04,1,(1-v)/.04))}return ring(LO,a,104*(v-.04)/.92)},56,40),C.beige);
-  for(const s of[1,-1])line(hips,[3,18,36,54].map(y=>ring(LO,s*Math.PI/2,y,.6)));
+  const low=this.low=part(hips,surf((u,v)=>{const a=-u*2*Math.PI;if(v<.04)return ring(LO,a,0).multiply(V3(v/.04,1,v/.04));if(v>.96){const p=ring(LO,a,104);return p.multiply(V3((1-v)/.04,1,(1-v)/.04))}return ring(LO,a,104*(v-.04)/.92)},56,40),C.beige);
+  this.low0=[low.geometry.attributes.position.array.slice(),low.geometry.attributes.normal.array.slice()];this.la=0;this.seam=new T.Group();hips.add(this.seam);
+  for(const s of[1,-1])line(this.seam,[3,18,36,54].map(y=>ring(LO,s*Math.PI/2,y,.6)));
   // 윗옷
   part(B,surf((u,v)=>{const a=-u*2*Math.PI;if(v<.05)return ring(SH,a,88).multiply(V3(v/.05,1,v/.05));if(v>.96)return ring(SH,a,240).multiply(V3((1-v)/.04,1,(1-v)/.04));return ring(SH,a,88+152*(v-.05)/.91)},56,44),C.orange);
   // 옆구리 남색
@@ -102,6 +103,9 @@ export class Ilgu{
   if(k==='talk'){P.head=[.03+.045*S(1.3),.07*S(3.1),.05*S(2.3)];P.armR=[-.8,-.05+.25*S(1.7),.55,1];P.armL=[.8,-.05+.25*S(1.7,2),.55,1];P.y=3*Math.abs(S(1.3))}
   if(k==='notice'){const j=Math.max(0,S(1.1));P.y=9*j;P.armL=[.36,1.3,.42,1];P.head=[-.05,-.04,-.07];P.earL=.05-.2*j;P.earR=.12-.2*j;P.tail=.3*Math.sin(this.t*11)}
   if(k==='done'){const j=Math.max(0,S(.9));P.y=10*j;P.head=[-.03+.05*S(.9),0,.06*S(1.8)];P.armR=[-.8,.8+.15*j,.45,1];P.armL=[.8,.8+.15*j,.45,1];P.earL=P.earR=.12-.25*j;P.tail=.32*Math.sin(this.t*12)}
+  // 달리기: 몸을 앞으로 숙이고 팔을 번갈아 흔든다. 다리는 legs()가 움직인다
+  if(k==='run'){const q=Math.sin(t*RUN);P.y=17*Math.abs(Math.cos(t*RUN));P.chest=[.24,.12*q,0];P.head=[-.12,-.1*q,.05*q];P.armR=[-.42,-.75,1.1*q,0];P.armL=[.42,-.75,-1.1*q,0];P.earL=P.earR=.1-.3*Math.cos(t*RUN*2);P.tail=.35*q}
+  if(k==='reach'){P.chest=[.14,0,0];P.head=[-.06,0,.05];P.armR=[-.05,.02,1,0];P.armL=[.3,-.9,.3,0];P.earL=P.earR=.3;P.tail=.3*Math.sin(this.t*12)}
   if(this.act){const D=DUR[k],e=ss(t/.35)*ss((D-t)/.45);const M=(a,c)=>a.map((v,i)=>lerp(v,c[i],e));
    if(k==='bow'){const f=ss((t-.15)/.55)*ss((D-.35-t)/.6);P.chest=[.42*f,0,0];P.head=[.22*f,0,0];P.armR=[-.18,-1,.12+.25*f,0];P.armL=[.18,-1,.12+.25*f,0];P.earL=P.earR=.62-.45*f}
    if(k==='wave'){P.armR=M(P.armR,[-.55+.28*Math.sin(t*9),1.1,.4,1]);P.head=M(P.head,[-.02,0,.10]);P.earL=lerp(P.earL,.1+.1*Math.sin(t*9),e);P.earR=lerp(P.earR,.0,e);P.tail=.3*Math.sin(this.t*11)}
@@ -113,6 +117,9 @@ export class Ilgu{
   for(const k of['armR','armL']){const g=k==='armL'?1:-1,d=r(k,[...P[k],0].slice(0,5)),D=V3(d[0],d[1],d[2]).normalize(),Q=n[k].quaternion.setFromUnitVectors(V3(0,-1,0),D),W=V3(0,0,1).applyQuaternion(Q.clone().invert()),h=Math.max(0,D.y+.15);
    Q.multiply(new T.Quaternion().setFromAxisAngle(V3(0,1,0),d[3]*Math.atan2(-W.x,-W.z)+d[4]));n[k].position.set(g*(88+10*h),196+6*h,46*h)}
   this.eT=[f('eR',P.earR),f('eL',P.earL)];n.tail.rotation.y=f('t',P.tail);this.ears(0)}
+ // 아랫몸을 가운데에서 둘로 나누어 번갈아 내딛는다. 멈추면 처음 모양으로 돌아온다
+ legs(dt){const on=this.state==='run'&&!this.act?1:0,A=this.la=on||this.la>.02?lerp(this.la,on,1-Math.exp(-dt*14)):0;if(!A&&!this.lm)return;this.lm=A>0;this.seam.visible=!A;const g=this.low.geometry,p=g.attributes.position,n=g.attributes.normal,[a,b]=this.low0;if(!A){p.array.set(a);n.array.set(b);p.needsUpdate=n.needsUpdate=true;return}
+  const q=Math.sin(this.t*RUN),c=Math.cos(this.t*RUN);for(let i=0;i<a.length;i+=3){const s=cl(a[i]/10,-1,1),w=cl(1-a[i+1]/96);p.array[i]=a[i];p.array[i+1]=a[i+1]+A*w*Math.max(0,s*c)*34;p.array[i+2]=a[i+2]+A*w*s*q*64}p.needsUpdate=true;g.computeVertexNormals()}
  ears(dt){const e=this.sp,h=this.n.head.rotation.x*1.1+this.n.chest.rotation.x*.5-this.n.hips.position.y*.018;
   if(dt)for(const k of['l','r']){const g=this.eT[k==='l'?1:0]+h;e[k+'v']+=((g-e[k])*130-e[k+'v']*11)*dt;e[k]+=e[k+'v']*dt}else if(!this.run){e.r=this.eT[0]+h;e.l=this.eT[1]+h}
   this.n.earR.rotation.set(0,-.12,e.r);this.n.earL.rotation.set(0,.12,-e.l)}
@@ -120,7 +127,7 @@ export class Ilgu{
  play(k){if(this.act===k)return;this.act=k;this.ta=0}
  goal(k){if(this.act)return({bow:{smile:.6},wave:{open:.85,browUp:.6},point:{open:.35+.2*Math.sin(this.ta*9),browUp:.5},look:{browUp:.4,lookX:-Math.sin(ss(this.ta/DUR.look)*Math.PI*2)}})[this.act][k]||0;if(this.state==='talk'&&k==='open')return this.syl[0];if(this.state==='talk'&&k==='round')return this.syl[1];return STATES[this.state][k]||0}
  update(dt){this.run=true;this.t+=dt;if(this.act&&(this.ta+=dt)>=DUR[this.act]){this.act=null;this.t=0;this.onend&&this.onend()}
-  this.pose(this.target(),1-Math.exp(-dt*10));this.ears(Math.min(dt,.034));
+  this.pose(this.target(),1-Math.exp(-dt*(this.state==='run'?24:10)));this.legs(dt);this.ears(Math.min(dt,.034));
   if((this.ts-=dt)<0){const r=Math.random();this.syl=r<.17?[0,0]:r<.4?[.25,.8]:[.3+Math.random()*.5,0];this.ts=.1+Math.random()*.09+(r<.05?.35:0)}
   for(const k of KEYS){const s=k==='open'||k==='round'?22:12;this.v[k]=lerp(this.v[k],this.goal(k),1-Math.exp(-dt*s))}
   this.tb-=dt;let b=0;if(this.tb<.16)b=this.tb>.1?(.16-this.tb)/.06:this.tb>.07?1:Math.max(0,this.tb/.07);if(this.tb<=0)this.tb=2+Math.random()*3;this.v.blink=b;this.face()}
