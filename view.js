@@ -49,7 +49,7 @@ rec:()=>[...(ST.me?[['내 기록',D.me.length+'건',0,'me'],['연락처',D.tel.l
 todo:()=>TD().map(q=>[q.t,q.w,q.late,'todo:'+q.key])};
 // 분야 안의 항목. 관리자만 보는 것은 PV
 const G={todo:['해야 할 일',['todo']],edu:['교육',['plan','rcv','srv']],doc:['자료',['doc','laws','law']],adm:['행정',['rpt','bud','stat']],fac:['시설',['fac']],rec:['기록',['me','tel','tmr','mtg']],etc:['',['conf','fix','start','ai']]},PV=['doc','me','tel','conf','start'];
-const IN={plan:'교육일정',rcv:'접수',srv:'만족도',doc:'강의자료',law:'확인할 법령',laws:'소방 법령 원문',log:'운영일지',ai:'민드',rpt:'보고 기한',bud:'예산·물품',stat:'통계',fac:'시설',me:'내 기록',tel:'연락처',tmr:'팀 기록',mtg:'회의·결정',todo:'해야 할 일',conf:'설정',fix:'고칠 점',edu:'교육',adm:'행정',rec:'기록'};
+const IN={plan:'교육일정',rcv:'접수',srv:'만족도',doc:'강의자료',law:'확인할 법령',laws:'소방 법령 원문',log:'운영일지',ai:'일구',rpt:'보고 기한',bud:'예산·물품',stat:'통계',fac:'시설',me:'내 기록',tel:'연락처',tmr:'팀 기록',mtg:'회의·결정',todo:'해야 할 일',conf:'설정',fix:'고칠 점',edu:'교육',adm:'행정',rec:'기록'};
 const inc=k=>G[k][1].filter(i=>ST.me||!PV.includes(i)),cof=j=>{const i=SUB[j]||j;return G[i]?i:Object.keys(G).find(k=>G[k][1].includes(i))||''};
 const fo=(k,t,c='ok')=>ST.me||/^(tmr|mtg|fix|log|sheet)/.test(k)?`<button class="${c}" data-fo="${esc(k)}">${t}</button>`:'',qk=(k,t,c='ok')=>ST.me?`<button class="${c}" data-qk="${esc(k)}">${t}</button>`:'';
 const tx=(t,c='')=>t?`<p class="tx ${c}">${esc(t)}</p>`:'',rw=a=>`<div class="rows">${a.map(r=>`<p class="${r[2]?'w':''}"><b>${esc(r[0])}</b><b>${esc(r[1])}</b></p>`).join('')}</div>`;

@@ -1,4 +1,4 @@
-// 무료 민드. AI 없이 정해 둔 말본으로 물음을 알아듣고, 앱에 적어 둔 자료에서 찾아 답한다. 아무 데도 보내지 않는다
+// 무료 일구. AI 없이 정해 둔 말본으로 물음을 알아듣고, 앱에 적어 둔 자료에서 찾아 답한다. 아무 데도 보내지 않는다
 // MIND.answer(물은 말, 자료 D, 오늘 T, 바깥 X) → {say 답, form 채울 칸, go 열 화면, no 못 알아들음}
 // X: {me 관리자인지, M, CAMP, names 화면 이름, can 열 수 있는 화면인지, todos, wx 날씨}
 (function(root){
@@ -73,7 +73,7 @@ function answer(q0,D,T,X){const M=X.M,q=String(q0||'').normalize('NFC').replace(
  // 교육 일정
  if(has(/다음\s*(교육|수업|일정)/)&&!w){const l=L.find(l=>l.date>T);return out(l?`다음 교육은 ${M.mdw(l.date)} ${one(l)}입니다.`:'앞으로 잡힌 교육이 없습니다.','plan')}
  if(w||has(/교육|일정|수업|접수|스케줄/)){const r=w||{a:T,b:M.add(T,14),l:'앞으로 2주'},a=L.filter(l=>inR(l,r)),z=X.CAMP.R.filter(x=>x.a<=r.b&&x.b>=r.a);return out(`${a.length?`${r.l} 교육은 ${a.length}회, 접수 ${n_(sum(a,l=>l.count))}명입니다. ${cut(a.map(l=>(r.d?'':M.mdw(l.date)+' ')+one(l)),4)}입니다.`:`${r.l}${r.d&&!/오늘|내일|어제|모레|글피/.test(r.l)?'에':''} 시민체험팀 교육이 없습니다.`}${z.length?` 제2캠퍼스 교육훈련은 ${cut(z.map(x=>x.n),2)}입니다.`:''}`,'plan')}
- if(has(/^(안녕|고마워|감사|수고)/))return out(has(/안녕/)?`안녕하세요. 민드입니다. ${WHAT(me)}`:'도움이 되었다니 다행입니다.');
+ if(has(/^(안녕|고마워|감사|수고)/))return out(has(/안녕/)?`안녕하세요. 일구입니다. ${WHAT(me)}`:'도움이 되었다니 다행입니다.');
  // 낱말로 찾기. 관리자 자료(내 기록)는 관리자에게만
  const ws=q.split(' ').map(x=>x.replace(/(에서|에게|으로|이랑|은|는|이|가|을|를|에|의|로|과|와|도)$/,'')).filter(x=>x.length>1&&!/^(알려|보여|찾아|어디|언제|뭐야|무엇|있어|있나|관련|내용|주세요|해줘)/.test(x)),hit=(a,f,go)=>a.filter(x=>ws.some(k=>String(f(x)).includes(k))).map(x=>[f(x),go]);
  const F=ws.length?[...hit(D.tmr,x=>x.text,'tmr'),...hit(D.mtg,x=>x.text,'mtg'),...hit(D.reports,x=>x.title,'rpt'),...hit(D.laws,x=>x.name,'law'),...(me?[...hit(D.mats,x=>x.name+' 자료','doc'),...hit(D.me,x=>x.text,'me'),...hit(D.todos.filter(t=>!t.done),x=>x.text,'todo')]:[])]:[];
