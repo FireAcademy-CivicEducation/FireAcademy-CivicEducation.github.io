@@ -1,0 +1,30 @@
+// 일구 3D를 민드 화면에 그린다. 민드 화면을 처음 열 때만 불러온다. 모양과 동작은 ilgu.js가 만든다
+import * as T from './three/three.module.js';
+import {Ilgu,render} from './ilgu.js';
+const ST={calm:'idle',listen:'listen',think:'think',talk:'talk',alert:'notice',done:'done'},AT={calm:0,listen:.6,think:1,talk:.9,alert:.28,done:.22},SLOW=window.ILGU_SLOW||120;
+// 보는 크기: [높이, 너비, 가운데]. 몸, 얼굴
+const V={body:[1.16,1.04,.02],face:[.66,.66,.2]};
+// on(true): 한 장면을 제대로 그린 뒤 3D가 보임, on(false): 멈춘 그림으로 돌아감
+export async function make(on){
+ const cv=document.createElement('canvas'),r=new T.WebGLRenderer({canvas:cv,alpha:true,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));
+ const s=new T.Scene(),cam=new T.PerspectiveCamera(22,1,.1,20),dl=new T.DirectionalLight(0xffffff,.95);s.add(new T.HemisphereLight(0xffffff,0xe6dcd4,2.55));dl.position.set(1.2,2,3);cam.add(dl);s.add(cam);
+ const m=new Ilgu(),g=m.object;s.add(g);
+ {const k=document.createElement('canvas');k.width=k.height=128;const x=k.getContext('2d'),q=x.createRadialGradient(64,64,4,64,64,62);q.addColorStop(0,'rgba(50,35,28,.42)');q.addColorStop(1,'rgba(50,35,28,0)');x.fillStyle=q;x.fillRect(0,0,128,128);const p=new T.Mesh(new T.PlaneGeometry(.44,.34),new T.MeshBasicMaterial({map:new T.CanvasTexture(k),transparent:true,depthWrite:false}));p.rotation.x=-Math.PI/2;p.position.y=-.499;g.add(p)}
+ await m.load();
+ const calm=matchMedia('(prefers-reduced-motion: reduce)'),X={cv,n:0,seen:false,off:false,rest:false};let k='calm',last=0,raf=0,gaps=[],skip=5,up=false,bad=false;r.debug.onShaderError=()=>{bad=true};
+ const fail=()=>{X.off=true;up=false;stop();on(false)};
+ const draw=(w=cv.clientWidth,h=cv.clientHeight,v=V.body)=>{if(!w||!h||X.off)return;const p=r.getPixelRatio();if(cv.width!==Math.floor(w*p)||cv.height!==Math.floor(h*p))r.setSize(w,h,false);const t=Math.tan(11*Math.PI/180);cam.aspect=w/h;cam.position.set(0,v[2],Math.max(v[0]/2/t,v[1]/2/t/cam.aspect));cam.updateProjectionMatrix();try{render(r,s,cam,g)}catch(e){bad=true}if(bad){fail();return}X.n++;if(!up){up=true;on(true)}};
+ const stop=()=>{cancelAnimationFrame(raf);raf=0;last=0};
+ // 너무 느린 기기에서는 멈춘 그림으로 바꾼다
+ const slow=d=>{if(skip>0){skip--;return false}gaps.push(d);if(gaps.length<12)return false;gaps.sort((a,b)=>a-b);const mid=gaps[6];gaps=[];return mid>SLOW};
+ // 1초에 서른 번까지만 그린다
+ const tick=t=>{raf=requestAnimationFrame(tick);if(last&&t-last<30)return;const d=last?t-last:0;last=t;if(d&&d<2000&&slow(d)){fail();return}m.update(Math.min(.05,d/1000));draw()};
+ const go=()=>{if(X.off||!X.seen||document.hidden){stop();return}if(calm.matches||X.rest){stop();m.still(ST[k],AT[k]);draw()}else if(!raf)raf=requestAnimationFrame(tick)};
+ X.set=x=>{if(x===k)return;k=x;if(calm.matches||X.rest)go();else m.setState(ST[k])};
+ // 움직임 멈추기 단추
+ X.pause=x=>{X.rest=x;if(!x)m.setState(ST[k]);go()};
+ X.shot=(x,w,h,v)=>{stop();m.still(ST[x],AT[x]);draw(w,h,V[v]);return cv.toDataURL('image/webp',.9)};
+ // 안 보일 때는 그리지 않는다
+ new IntersectionObserver(a=>{X.seen=a[a.length-1].isIntersecting;go()}).observe(cv);document.addEventListener('visibilitychange',go);calm.addEventListener('change',()=>{m.setState(ST[k]);go()});new ResizeObserver(()=>{if(X.seen)draw()}).observe(cv);
+ cv.addEventListener('webglcontextlost',fail);cv.addEventListener('webglcontextrestored',()=>{X.off=bad=false;skip=5;gaps=[];go()});
+ return X}
