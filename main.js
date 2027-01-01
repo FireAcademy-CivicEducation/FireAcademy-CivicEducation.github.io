@@ -18,7 +18,7 @@ for(const [i,k] of KEY.entries()){const e=document.createElement('section');e.id
 const SL=k=>k==='rec'?'msg':ST.me?k:{doc:'acc',adm:'stat'}[k]||k;
 function text(){for(const k of KEY){const e=$('s-'+k),j=SL(k);e.innerHTML=S[j]();if(k!=='wx')e.dataset.go=j;e.setAttribute('aria-label',k==='wx'?'날씨와 사고 사례':(IN[j]||NM[j])+(k==='edu'?'':' 화면 앞으로 가기'))}
  const hb=(e,k)=>{const h=e.querySelector('h2');h.innerHTML=`<button data-go="${k}">${h.innerHTML}</button>`};hb($('s-edu'),'edu');
- pages.forEach((e,i)=>{const k=PG[i];e.children[1].innerHTML=S[k==='rec'?'msg':k]();e.children[2].innerHTML=i?S.list(k):S.wxm();if(!i)hb(e.children[1],'plan')});if(lay==='m'){tall();mark()}}
+ pages.forEach((e,i)=>{const k=PG[i];e.children[1].innerHTML=S[k==='rec'?'msg':k==='edu'?'edm':k]();e.children[2].innerHTML=i?S.list(k):S.wxm();if(!i)hb(e.children[1],'plan')});if(lay==='m'){tall();mark()}}
 function img(){$('gi').src=`room/${innerWidth<900?'gp':'gt'}_${br}_all.webp`;if(!IN_())return;if(lay==='m'){pages.forEach((e,i)=>e.firstChild.src=`room/${['pa','pe'][i]||'pb'}_${br}_all.webp`);return}for(const [i,l] of [['ib','bg'],['if','fg']])$(i).src=`room/${lay}_${br}_${l}.webp`}
 function place(){const V=$('v'),n=innerWidth<900?'m':'pc',nw=n!==lay;lay=n;if(nw){if(IN_())close_();img()}gate();if(!IN_())return;if(n==='m'){phone();return}
  const W=V.clientWidth,L=LAY.pc,H=V.clientHeight;// 화면 여섯 개가 늘 다 보이게 맞춘다. 배경은 넉넉히 그려 두었고 가장자리는 바탕색으로 스며든다
