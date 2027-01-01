@@ -19,12 +19,16 @@ export async function make(on){
  const slow=d=>{if(skip>0){skip--;return false}gaps.push(d);if(gaps.length<12)return false;gaps.sort((a,b)=>a-b);const mid=gaps[6];gaps=[];return mid>SLOW};
  // 1초에 서른 번까지만 그린다
  const tick=t=>{raf=requestAnimationFrame(tick);if(last&&t-last<30)return;const d=last?t-last:0;last=t;if(d&&d<2000&&slow(d)){fail();return}m.update(Math.min(.05,d/1000));draw()};
- const go=()=>{if(X.off||!X.seen||document.hidden){stop();return}if(calm.matches||X.rest){stop();m.still(ST[k],AT[k]);draw()}else if(!raf)raf=requestAnimationFrame(tick)};
+ // 입구에서 다른 창이 위를 덮고 있으면 그리지 않는다
+ const dt=document.getElementById('dt'),under=()=>!!dt&&!dt.hidden&&!dt.contains(cv);
+ const go=()=>{if(X.off||!X.seen||document.hidden||under()){stop();return}if(calm.matches||X.rest){stop();m.still(ST[k],AT[k]);draw()}else if(!raf)raf=requestAnimationFrame(tick)};
  X.set=x=>{if(x===k)return;k=x;if(calm.matches||X.rest)go();else m.setState(ST[k])};
+ // 맞이하기: 허리 숙여 인사한 뒤 손을 흔든다. 움직임을 멈춰 두었으면 하지 않는다
+ X.hi=()=>{if(calm.matches||X.rest||X.off)return;m.onend=()=>{m.onend=null;m.play('wave')};m.act=null;m.play('bow')};
  // 움직임 멈추기 단추
  X.pause=x=>{X.rest=x;if(!x)m.setState(ST[k]);go()};
  X.shot=(x,w,h,v)=>{stop();m.still(ST[x],AT[x]);draw(w,h,V[v]);return cv.toDataURL('image/webp',.9)};
  // 안 보일 때는 그리지 않는다
- new IntersectionObserver(a=>{X.seen=a[a.length-1].isIntersecting;go()}).observe(cv);document.addEventListener('visibilitychange',go);calm.addEventListener('change',()=>{m.setState(ST[k]);go()});new ResizeObserver(()=>{if(X.seen)draw()}).observe(cv);
+ new IntersectionObserver(a=>{X.seen=a[a.length-1].isIntersecting;go()}).observe(cv);document.addEventListener('visibilitychange',go);if(dt)new MutationObserver(go).observe(dt,{attributes:true,attributeFilter:['hidden']});calm.addEventListener('change',()=>{m.setState(ST[k]);go()});new ResizeObserver(()=>{if(X.seen&&!under())draw()}).observe(cv);
  cv.addEventListener('webglcontextlost',fail);cv.addEventListener('webglcontextrestored',()=>{X.off=bad=false;skip=5;gaps=[];go()});
  return X}

@@ -233,3 +233,10 @@ a.ol{display:inline-flex;align-items:center;text-decoration:none}
 .mb.edu .in:has(.e3){flex-direction:column;justify-content:center}.mb.edu .e3{margin:0;flex:1;grid-auto-rows:1fr}.mb.edu .e3h{margin:0 0 4px}
 .edc{--bg:#1634a8;--ink:#fff;--sub:#d3defc;--ln:#5571d6;--w:#ffd0b0;margin:8px -8px 8px;padding:12px;border-radius:12px;background:var(--bg);color:var(--ink)}[data-m=lt] .edc{--bg:#1b46e0;--sub:#e3eaff;--w:#ffe0cc;--wf:#ffb07a}[data-m=dk] .edc{--bg:#0f236f;--sub:#bccaf5}.edc .R{border:0;padding:0}.edc h2{font-size:18px!important}.edc.edu .cal{height:190px;flex:none;font-size:16px}
 .mb.edu .e3 button:not(.a){background:#eef3f6;color:#12256e}.mb.edu .e3 button:not(.a):hover{background:#fff}
+/* 입구에서 맞이하는 일구 */
+#gw{position:absolute;z-index:2;pointer-events:none}#gw.m{z-index:0}#gw .mdf{display:block;width:100%;height:100%}#gw .mdf div{aspect-ratio:auto;height:100%;margin:0;background:none;border-radius:0;overflow:visible}#gw .mdf img{object-fit:contain;object-position:50% 100%}#gw .mdf :is(figcaption,b){display:none}
+#gw p{position:absolute;z-index:3;left:50%;bottom:calc(100% - 2px);transform:translateX(-50%);margin:0;padding:10px 18px;border-radius:16px;background:#f4f7f9;color:#14191f;font-size:20px;font-weight:700;line-height:1.35;text-align:center;white-space:nowrap}#gw p::after{content:"";position:absolute;left:calc(50% - 9px);top:100%;border:9px solid transparent;border-top-color:#f4f7f9;border-bottom:0}
+#gw.m p{left:calc(100% + 8px);bottom:auto;top:8%;transform:none;font-size:18px}#gw.m p::after{left:-9px;top:calc(50% - 9px);border:9px solid transparent;border-right-color:#f4f7f9;border-left:0}
+#gw .mvb{position:absolute;left:50%;top:100%;transform:translateX(-50%);min-height:44px;margin:0;pointer-events:auto;color:#eef3f6;white-space:nowrap}[data-m=lt] #gw .mvb{color:#14191f}
+#gw.m .mvb{left:calc(100% + 8px);top:calc(8% + 66px);transform:none;padding:0 6px}
+[data-m=lt] #gw p{box-shadow:0 0 0 1.5px #8f9ba5}

@@ -14,7 +14,7 @@ async function locWrite(ops){if(!ops.length)return;if(!LOC.ok)throw Object.assig
  const m=new Map(LOC.map);for(const o of ops)o.d?m.set(o.id,{...o.d,id:o.id}):m.delete(o.id);
  if(isWin())await fdSave(m);else{await LDB.write(ops.filter(o=>o.d).map(o=>({...o.d,id:o.id})),ops.filter(o=>!o.d).map(o=>o.id));LOC.meta.changed=1;await LDB.set('changed',1);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}}
  LOC.map=m;fdTouch()}
-const cap=async n=>n==='sample'&&!ST.me?null:GH.cap(n)||null; // Claude는 관리자로 들어왔을 때만
+const cap=async n=>n==='sample'&&!ST.me?null:GH.cap(n)||null; // Claude는 호스트로 들어왔을 때만
 // 기록이 남아 있는데 이 기기에 개인정보가 없는 것, 기록은 지워졌는데 개인정보만 남은 것, 보관 기간이 지난 것
 const locGone=()=>!LOC.ok||LOC.st==='web'&&SET().folder?[]:[...D.certs.filter(c=>!c.purged),...D.lessons.filter(l=>l.pc&&!l.purged)].filter(x=>!LOC.map.has(x.id));
 const locOrphan=()=>{if(!locOpen()||!STO.got.certs||!STO.got.lessons||!STO.got.tel)return [];const ids=new Set([...D.lessons,...D.certs,...D.tel].map(x=>x.id));return [...LOC.map.keys()].filter(i=>!ids.has(i))};

@@ -1,5 +1,5 @@
-// 관리자 일구가 Claude에게 묻는 곳. 열쇠는 관리자가 넣은 이 기기의 브라우저에만 두고, 저장소 두 곳 어디에도 올리지 않는다
-// 사용자로 들어오면 열쇠가 있는 기기에서도 쓰지 않는다(ST.me가 아니면 무료 일구)
+// 호스트 일구가 Claude에게 묻는 곳. 열쇠는 호스트가 넣은 이 기기의 브라우저에만 두고, 저장소 두 곳 어디에도 올리지 않는다
+// 크루로 들어오면 열쇠가 있는 기기에서도 쓰지 않는다(ST.me가 아니면 무료 일구)
 (function(root){
 const K='bisu-ai',C='bisu-ai-cost',MODEL='claude-opus-5-6',URL_='https://api.anthropic.com/v1/messages',PRICE={in:4,out:20,w:5,r:.2}; // 100만 토큰에 달러(2026-12 기준)
 const er=(code,m)=>Object.assign(new Error(m||code),{code}),get=k=>{try{return root.localStorage.getItem(k)||''}catch(e){return ''}};

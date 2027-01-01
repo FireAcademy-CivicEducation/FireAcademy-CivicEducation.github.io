@@ -1,16 +1,18 @@
-// 저장하는 곳. 관리자 자료(adm)와 팀 자료(team)를 GitHub 비공개 저장소 2개에 나눠 둔다. 올리고 받는 일은 gh.js가 한다
+// 저장하는 곳. 호스트 자료(adm)와 팀 자료(team)를 GitHub 비공개 저장소 2개에 나눠 둔다. 올리고 받는 일은 gh.js가 한다
 const COL={lessons:'team',checks:'team',laws:'adm',msg:'team',tmr:'team',mtg:'team',members:'team',fix:'team',conf:'team',logs:'team',sheets:'team',sv:'team',svr:'team',reports:'adm',items:'adm',mats:'adm',asks:'adm',todos:'adm',me:'adm',tel:'adm',certs:'adm',files:'adm',set:'adm',lock:'adm',base:'team'};
 const D=Object.fromEntries(Object.keys(COL).map(k=>[k,[]]));D.conf={};
 const STO={db:null,mode:'',subs:{},want:new Set(),got:{},on:()=>{},fail:()=>{},net:()=>{}};
 const path=c=>`${COL[c]}/db/${c}`,wait=ms=>new Promise(r=>setTimeout(r,ms)),strip=({id,...x})=>x;
-const setD=(c,a)=>{if(c==='conf')D.conf=a.find(x=>x.id==='main')||{};else D[c]=a;if(c==='base')setBase();if(c==='svr'||c==='lessons')GF.mark(D.lessons,D.svr,KD.S5)};
+// 전에 「관리자」로 적어 둔 적은 사람은 「호스트」로 보여 준다
+const HN=x=>x&&(x.by==='관리자'||x.rby==='관리자')?{...x,...(x.by==='관리자'?{by:'호스트'}:{}),...(x.rby==='관리자'?{rby:'호스트'}:{})}:x;
+const setD=(c,a)=>{a=a.map(HN);if(c==='conf')D.conf=a.find(x=>x.id==='main')||{};else D[c]=a;if(c==='base')setBase();if(c==='svr'||c==='lessons')GF.mark(D.lessons,D.svr,KD.S5)};
 // 처음 자료: 공개되는 앱 코드에 두지 않는 양식(운영일지, 문항, 점검표)과 교육훈련 일정, 날씨 설정
 const baseOf=k=>D.base.find(x=>x.id===k),setBase=()=>{P.fill((baseOf('cert')||{}).v);KD.fill((baseOf('forms')||{}).v);CAMP.fill((baseOf('camp')||{}).v)},hasBase=()=>!!baseOf('forms')&&!!baseOf('cert');
 const mem={};
-// 한 해 예산. 관리자 저장소의 set 묶음에 둔다
+// 한 해 예산. 호스트 저장소의 set 묶음에 둔다
 const BUD=()=>((D.set||[]).find(x=>x.id==='budget')||{}).v||{},budOf=y=>BUD()[y]||{total:0,used:0};
-// 전에 팀 저장소에 두었던 보고, 물품, 확인할 법령, 예산을 관리자 저장소로 옮긴다. 관리자 저장소에 먼저 쓰고, 다 쓴 뒤에 팀 저장소에서 지운다
-// 중간에 끊기면 다음에 다시 한다. 붙은 파일은 번호의 앞부분만 바꿔 같은 이름으로 두므로 다시 해도 겹치지 않고, 관리자 저장소에 있는 것을 보고 나서 팀 것을 지운다. 옮긴 건수를 돌려준다
+// 전에 팀 저장소에 두었던 보고, 물품, 확인할 법령, 예산을 호스트 저장소로 옮긴다. 호스트 저장소에 먼저 쓰고, 다 쓴 뒤에 팀 저장소에서 지운다
+// 중간에 끊기면 다음에 다시 한다. 붙은 파일은 번호의 앞부분만 바꿔 같은 이름으로 두므로 다시 해도 겹치지 않고, 호스트 저장소에 있는 것을 보고 나서 팀 것을 지운다. 옮긴 건수를 돌려준다
 async function toAdm(){if(!STO.db||!GH.now||!GH.now.adm)return 0;await GH.now.poll();const A=GH.now.assets,get=c=>new Promise((ok,no)=>{const f=STO.db.collection('team/db/'+c).onSnapshot(s=>{ok(s.docs.map(d=>({...d.data(),id:d.id})));setTimeout(()=>f())},no)}),now=c=>new Promise((ok,no)=>{const f=STO.db.collection('adm/db/'+c).onSnapshot(s=>{ok(new Set(s.docs.map(d=>d.id)));setTimeout(()=>f())},no)}),add=[],del=[];
  const B=D.conf.budget;
  const mv=async f=>{if(!/^team-/.test(f.id))return f;const id='adm-'+f.id.slice(5);if(!A.has(id)){let u;try{u=await A.read(f.id)}catch(e){if(e.status===404)return f;throw e}await A.upload(new Blob([u]),{to:'adm',id})}return {...f,id}};
@@ -38,6 +40,6 @@ async function putAll(ops,step){ops=ops.map(o=>({...o,d:GF.clean(o.d)}));if(!ops
 async function saveAll(ops,step){const lo=ops.filter(o=>o.c==='_loc'),old=lo.map(o=>{const p=LOC.map.get(o.id);return {id:o.id,d:p?strip(p):null}});await locWrite(lo);try{await putAll(ops.filter(o=>o.c!=='_loc'),step)}catch(e){if(lo.length&&!e.partial)await locWrite(old).catch(()=>{});throw e}fdTouch()}
 async function hash(salt,pin){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const mkPin=async pin=>{const salt=newId();return {salt,pin:await hash(salt,pin)}},okPin=async(m,p)=>await hash(m.salt,p)===m.pin;
-// 관리자 비밀번호. 글자 그대로는 저장하지 않고, 20만 번 섞은 값만 관리자 자료에 둔다
+// 호스트 비밀번호. 글자 그대로는 저장하지 않고, 20만 번 섞은 값만 호스트 자료에 둔다
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),mix=async(p,salt,it)=>b64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:it},await crypto.subtle.importKey('raw',new TextEncoder().encode(p.normalize('NFC')),'PBKDF2',false,['deriveBits']),256));
 const mkKey=async p=>{const salt=b64(crypto.getRandomValues(new Uint8Array(16)));return {salt,it:200000,key:await mix(p,salt,200000)}},okKey=async(k,p)=>await mix(p,k.salt,k.it)===k.key;

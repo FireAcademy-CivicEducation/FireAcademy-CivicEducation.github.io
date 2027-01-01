@@ -1,4 +1,4 @@
-// GitHub 비공개 저장소 2개에 저장하고 불러온다. 관리자 자료(adm)와 팀 자료(team)를 서로 다른 저장소에 둔다
+// GitHub 비공개 저장소 2개에 저장하고 불러온다. 호스트 자료(adm)와 팀 자료(team)를 서로 다른 저장소에 둔다
 // 묶음(lessons, checks 등) 하나가 파일 하나(db/lessons.json)이고, 넣은 파일은 files/ 아래에 둔다
 // 저장은 잠깐 모아 한 번에 올린다. 다른 기기가 먼저 올렸으면 그 내용을 받은 뒤 내 것만 얹어 다시 올린다
 (function(root){
@@ -45,7 +45,7 @@ function repo(call,owner,name,opt){const at=`/repos/${encodeURIComponent(owner)}
  R.blob=async(u)=>(await call('POST',`${at}/git/blobs`,{content:b64(u),encoding:'base64'})).sha;
  R.read=async f=>{const x=R.files[f];if(!x)throw err('denied','저장소에 이 파일이 없습니다.',404);return new Uint8Array(await(await call('GET',`${at}/git/blobs/${x.sha}`,null,{raw:1,accept:'application/vnd.github.raw+json'})).arrayBuffer())};
  return R}
-// 열쇠로 두 저장소를 열어 본다. 팀 저장소는 꼭 열려야 하고, 관리자 저장소는 관리자 기기에서만 열린다
+// 열쇠로 두 저장소를 열어 본다. 팀 저장소는 꼭 열려야 하고, 호스트 저장소는 호스트 기기에서만 열린다
 async function open({token,owner,fetch:f=(...a)=>root.fetch(...a),every=30000,wait,back}){const call=client(token,f),S={owner,repos:{},adm:false};
  for(const k of ['team','adm']){const r=repo(call,owner,REPO[k],{wait,back});let i;try{i=await r.info()}catch(e){if(e.code!=='denied')throw e;if(k==='adm')continue;throw err('denied',`이 열쇠로는 ${owner}의 ${REPO.team} 저장소를 열 수 없습니다. 조직 이름과, 열쇠를 만들 때 고른 저장소를 확인해 주세요.`)}
   if(i.private!==true)throw err('public',`${REPO[k]} 저장소가 공개로 되어 있어 연결하지 않았습니다. GitHub에서 비공개(Private)로 바꿔 주세요.`);r.branch=i.default_branch||'main';
@@ -74,7 +74,7 @@ const GH={REPO,open,dump,blobSha,saved,now:null,
  async use(o,t){const s=await open({owner:o,token:t});if(GH.now)GH.now.close();return GH.now=s},
  async link(o,t){const s=await open({owner:o,token:t});try{await s.check()}catch(e){s.close();throw e}root.localStorage.setItem(KEY,JSON.stringify({o,t}));if(GH.now)GH.now.close();return GH.now=s},
  unlink(){root.localStorage.removeItem(KEY);if(GH.now)GH.now.close();GH.now=null},
- // 앱이 쓰는 기능. sample은 관리자가 이 기기에 Claude 열쇠를 넣었을 때만 있다(claude.js)
+ // 앱이 쓰는 기능. sample은 호스트가 이 기기에 Claude 열쇠를 넣었을 때만 있다(claude.js)
  cap:n=>n==='assets'?GH.now&&GH.now.assets:n==='sample'?(root.CLD&&root.CLD.on()?root.CLD:null):n==='tts'&&root.speechSynthesis?{speak:t=>new Promise(r=>{const u=GH.u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.onend=u.onerror=()=>r();root.speechSynthesis.cancel();root.speechSynthesis.speak(u)}),stop:async()=>root.speechSynthesis.cancel()}:null};
 if(typeof module!=='undefined'&&module.exports)module.exports=GH;else root.GH=GH;
 })(typeof window!=='undefined'?window:globalThis);

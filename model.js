@@ -71,7 +71,7 @@ const facSt=(D,T,p,o={})=>{const c=lastCheck(D,p),f=(o.CK||{})[p],use=D.lessons.
  return a?R('post','교육 후 점검 미실시',pm?1:0):b||!pm?R('pre','교육 전 점검 미실시',1):R('both','교육 전·후 점검 미실시',1)};
 // 처음 써 볼 때 넣는 가상 자료. 넣는 날을 기준으로 앞뒤 날짜를 잡는다
 const COURSES=['시민안전교육(개인)','시민안전교육(단체)','시민안전교육(소방안전관리자)','소방분야 진로탐색(하절기)','소방분야 진로탐색(하절기외)','생존수영','전문교육'],PLACES=['피난기구 실습장','응급처치 실습장','옥내소화전 실습장','비상탈출 실습장','생존수영장'];
-// 첫 판의 이름을 그대로 쓰고 있으면 새 이름으로 바꾼다. 사용자가 고친 목록은 건드리지 않는다
+// 첫 판의 이름을 그대로 쓰고 있으면 새 이름으로 바꾼다. 크루가 고친 목록은 건드리지 않는다
 const OLDC=['시민안전교육','소방분야 진로탐색','완강기 실습','심폐소생술 실습'],OLDP=['응급처치 실습장','완강기 실습장','소화기 실습장','비상탈출 실습장','강의실'],same=(a,b)=>JSON.stringify(a||[])===JSON.stringify(b);
 // 전문교육은 2026-12-31에 더했다. 한 번 더한 뒤 목록에서 빼면 다시 넣지 않는다(cv)
 const fixConf=c=>{const o={};if(same(c.courses,OLDC)||!c.cv&&same(c.courses,COURSES.slice(0,6)))o.courses=COURSES,o.cv=2;if(same(c.places,OLDP))o.places=PLACES;return Object.keys(o).length?o:null};
@@ -91,12 +91,12 @@ function sample(T){const D={lessons:[],checks:[],reports:[],items:[],laws:[],tmr
  const cl=sortL(D.lessons.filter(l=>l.done!=null)).at(-3),cy=+T.slice(0,4),tel=n=>['010','0000',String(n).padStart(4,'0')].join('-');D._loc=[];D.certs=[];
  ['홍보기','홍시안','홍모형'].forEach((name,i)=>{D.certs.push({id:'z'+(i+1),year:cy,seq:i+1,lesson:cl.id,issuedOn:T});D._loc.push({id:'z'+(i+1),type:'cert',name,birth:`201${i}-0${i+3}-15`,phone:tel(i+1),email:'',consent:'Y',course:cl.course,date:cl.date,s:cl.s,e:cl.e,hours:'2',place:'가상 체험교육장',inst1:'팀원 가',inst2:'',files:[],updatedAt:T})});
  D.lessons.filter(l=>l.date>=T).forEach((l,i)=>D._loc.push({id:l.id,type:'receipt',contact:['홍담당','홍선생','홍가상'][i%3],phone:tel(i+11),note:'',updatedAt:T}));
- const P=(a,n,ok=true,note='')=>D.checks.push({id:`c${D.checks.length+1}`,date:n?work(n):T,place:PLACES[a],ok,note,by:'관리자',at:'08:40'});P(1,-1);P(2,-1);P(0,-2);
+ const P=(a,n,ok=true,note='')=>D.checks.push({id:`c${D.checks.length+1}`,date:n?work(n):T,place:PLACES[a],ok,note,by:'호스트',at:'08:40'});P(1,-1);P(2,-1);P(0,-2);
  D.reports=[{id:'r1',title:`${+T.slice(5,7)}월 실적 보고`,due:work(1),done:'',text:'이달 교육 횟수와 이수 인원을 통계 화면에서 옮겨 적습니다.'},{id:'r2',title:'시설 보강 추진 상황 보고',due:work(8),done:'',text:''},{id:'r3',title:'다음 분기 교육계획 제출',due:work(16),done:'',text:''}];
  D.items=[{id:'i1',name:'인공호흡용 얼굴 덮개',have:30,course:COURSES[1],per:1},{id:'i2',name:'실습 장갑',have:120,course:COURSES[4],per:1},{id:'i3',name:'교육 안내지',have:200,course:COURSES[1],per:1}];
  D.laws=[{id:'l1',name:'소방 법령',last:nextM(add(T,6),-1),next:add(T,6)},{id:'l2',name:'화재안전기준',last:nextM(add(T,6),-1),next:add(T,6)},{id:'l3',name:'심폐소생술 교육 기준',last:nextM(add(T,40),-3),next:add(T,40),every:3}];
- D.tmr=[{id:'t1',text:'다음 달 교육 조 편성',by:'관리자',at:work(-1)},{id:'t2',text:'물품 놓는 곳 바꿈',by:'팀원 나',at:work(-3)},{id:'t3',text:'지난달 교육 운영 정리',by:'팀원 가',at:work(-6)}];
- D.msg=[{id:'n1',text:'오후 단체 교육은 20분 늦게 시작합니다. 실습장 정리를 먼저 해 주세요.',by:'팀원 나',at:T,ts:2},{id:'n2',text:'체험복은 세탁 뒤 2층 보관함에 넣어 주세요.',by:'관리자',at:work(-1),ts:1},{id:'n3',text:'응급처치 실습장 열쇠는 사무실에 있습니다.',by:'팀원 가',at:work(-2),ts:0}];
+ D.tmr=[{id:'t1',text:'다음 달 교육 조 편성',by:'호스트',at:work(-1)},{id:'t2',text:'물품 놓는 곳 바꿈',by:'팀원 나',at:work(-3)},{id:'t3',text:'지난달 교육 운영 정리',by:'팀원 가',at:work(-6)}];
+ D.msg=[{id:'n1',text:'오후 단체 교육은 20분 늦게 시작합니다. 실습장 정리를 먼저 해 주세요.',by:'팀원 나',at:T,ts:2},{id:'n2',text:'체험복은 세탁 뒤 2층 보관함에 넣어 주세요.',by:'호스트',at:work(-1),ts:1},{id:'n3',text:'응급처치 실습장 열쇠는 사무실에 있습니다.',by:'팀원 가',at:work(-2),ts:0}];
  D.mtg=[{id:'g1',text:'점검표 칸 줄이기',by:'팀원 다',at:work(-3),due:work(4),done:''},{id:'g2',text:'교육 안내문 고치기',by:'팀원 나',at:work(-3),due:'',done:''}];
  const M=ym(T);D.mats=[['심폐소생술',11,1],['완강기',6,1],['생존수영',9,5],['소화기',4,0],['비상탈출',3,2],['진로탐색',1,4]].map((m,i)=>({id:'m'+(i+1),name:m[0],updated:addM(M,-m[1]),course:COURSES[m[2]]||'',memo:'',url:''}));
  D.asks=[{id:'a1',from:G[1],date:work(-2),text:`${mdw(work(18))} 10시, 28명 대상 시민안전교육이 가능합니다. 참가 인원표를 보내 주시면 확정하겠습니다.`,done:''}];

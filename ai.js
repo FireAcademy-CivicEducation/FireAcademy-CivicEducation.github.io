@@ -1,5 +1,5 @@
 // 비서 일구. 앱에 적은 자료를 보고 답하고, 시키면 적는 칸을 채워 준다. 저장은 사람이 확인하고 누른다
-// 사용자는 늘 무료 일구(mind.js, 아무 데도 보내지 않음)를 쓰고, 관리자는 이 기기에 Claude 열쇠를 넣었을 때만 Claude를 쓴다
+// 크루는 늘 무료 일구(mind.js, 아무 데도 보내지 않음)를 쓰고, 호스트는 이 기기에 Claude 열쇠를 넣었을 때만 Claude를 쓴다
 // Claude에게 보내지 않는 것: 이 기기에만 두는 이름·연락처·이수자, 개인 접수 이름, 내 기록, 받은 문의의 내용
 const AI={log:[],busy:0,snd:false,sp:null,mic:null,mt:null,paid:()=>ST.me&&CLD.on()};try{AI.snd=localStorage.getItem('as-snd')==='1'}catch(e){}
 const maskP=s=>String(s||'').replace(/\d{6}[-\s]?[1-8]\d{6}/g,'(번호 가림)').replace(/0\d{1,2}[-. )]?\d{3,4}[-. ]?\d{4}/g,'(번호 가림)').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,'(메일 가림)');
@@ -14,7 +14,7 @@ const RULE=()=>`너는 소방학교 시민체험팀의 업무 비서이고 이�
 답은 JSON 하나로만 한다: {"say":"답","form":null,"go":""}
 ${ST.me?`무엇을 적어 달라거나 넣어 달라고 하면 form을 채운다: {"kind":"lesson|own|rpt|law|item|done","id":"done일 때만 교육의 id","v":{...}}.
 칸: lesson(접수) date,s(시작 HH:MM),course,group,count,place / own(할 일) text,due / rpt(보고) title,due,text / law name,next / item name,have,loc(보관 위치),course,per / done(실적) tot(실제 교육한 인원),s,e,inst,who,note.
-날짜는 YYYY-MM-DD, course는 교육이름, place는 실습장이름에 있는 것만 쓰고 여러 곳이면 쉼표로 잇는다. 말하지 않은 칸은 넣지 않는다. form을 채웠으면 say에는 채워 두었으니 확인하고 저장하라고 말한다. 저장했다고 말하지 않는다. 고치기와 지우기는 할 수 없으니 화면에서 하라고 안내한다.`:'적어 넣는 일은 할 수 없다. 부탁받으면 관리자가 할 수 있다고 말하고 form은 null로 둔다.'}
+날짜는 YYYY-MM-DD, course는 교육이름, place는 실습장이름에 있는 것만 쓰고 여러 곳이면 쉼표로 잇는다. 말하지 않은 칸은 넣지 않는다. form을 채웠으면 say에는 채워 두었으니 확인하고 저장하라고 말한다. 저장했다고 말하지 않는다. 고치기와 지우기는 할 수 없으니 화면에서 하라고 안내한다.`:'적어 넣는 일은 할 수 없다. 부탁받으면 호스트가 할 수 있다고 말하고 form은 null로 둔다.'}
 화면을 열어 달라고 하면 go에 화면 이름을 넣는다: ${Object.entries(IN).filter(([k])=>(V[k]||W[k])&&!['qr','rp','xf','start','ai','edu','adm','rec'].includes(k)&&(ST.me||!PV.includes(k))).map(([k,n])=>`${k}=${n}`).join(', ')}`;
 const AIE={none:'이 기기에 Claude 열쇠가 없습니다. 설정에서 넣어 주세요.',badkey:'Claude 열쇠가 맞지 않습니다. 설정에서 다시 넣어 주세요.',credit:'이번 달 Claude 크레딧을 다 썼거나 아직 연결하지 않았습니다.',rate_limited:'지금은 많이 써서 잠시 쉬어야 합니다. 조금 뒤 다시 물어 주세요.',busy:'Claude가 잠시 답하지 않습니다. 조금 뒤 다시 해 주세요.',refused:'Claude가 답하지 않은 물음입니다. 다르게 물어 주세요.',net:'Claude에 연결하지 못했습니다. 이 인터넷에서 막혀 있을 수 있습니다.'},aiErr=e=>AIE[e&&e.code]||'답을 받지 못했습니다. 잠시 뒤 다시 해 주세요.';
 async function aiSample(){const S=AI.paid()&&await cap('sample');if(!S)throw {code:'none'};return S}
