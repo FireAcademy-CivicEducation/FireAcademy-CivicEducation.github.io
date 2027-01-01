@@ -59,8 +59,8 @@ async function open({token,owner,fetch:f=(...a)=>root.fetch(...a),every=30000,wa
   batch:async ops=>{const g={};for(const o of ops){const {r,c}=of(o.p);if(!r)throw no();(g[r.name]=g[r.name]||{r,a:[]}).a.push({c,id:o.id,d:o.d})}let n=0;for(const {r,a} of Object.values(g)){try{await r.start();await r.write(a)}catch(e){if(n)e.partial=1;throw e}n++}}};
  // 넣은 파일. 번호 앞부분이 어느 저장소인지 알려 준다
  const fr=id=>S.repos[String(id).split('-')[0]];
- S.assets={upload:async(b,o={})=>{const k=o.to||'adm',r=S.repos[k];if(!r)throw no();await r.start();const u=new Uint8Array(await b.arrayBuffer()),id=`${k}-${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}`,sha=await r.blob(u);await r.write([{file:id,sha,size:u.length}]);return {id}},
-  delete:async id=>{const r=fr(id);if(r)await r.write([{file:id,sha:null}])},read:async id=>{const r=fr(id);if(!r)throw no();await r.start();if(!r.files[id])await r.pull();return r.read(id)},
+ S.assets={upload:async(b,o={})=>{const k=o.to||'adm',r=S.repos[k];if(!r)throw no();await r.start();const u=new Uint8Array(await b.arrayBuffer()),id=o.id||`${k}-${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}`,sha=await r.blob(u);await r.write([{file:id,sha,size:u.length}]);return {id}},
+  ids:k=>Object.keys((S.repos[k]||{files:{}}).files),has:id=>{const r=fr(id);return !!r&&!!r.files[id]},delete:async id=>{const r=fr(id);if(r)await r.write([{file:id,sha:null}])},read:async id=>{const r=fr(id);if(!r)throw no();await r.start();if(!r.files[id])await r.pull();return r.read(id)},
   list:async()=>({usage:{bytes:Object.values(S.repos).flatMap(r=>Object.values(r.files)).reduce((n,x)=>n+x.size,0)}})};
  // 다른 기기가 올린 것 받기. 화면을 보고 있을 때만 묻는다
  S.poll=()=>Promise.all(Object.values(S.repos).map(r=>r.ready?r.pull().then(()=>0,e=>e):0)).then(a=>{const e=a.find(Boolean);S.bad&&S.bad(e||null)});

@@ -61,7 +61,7 @@
 @container (max-width:520px){.edu .lg{display:none}}
 /* 휴대폰: 한 화면에 분야 하나. 글자 16px 이상(작은 설명 14px) */
 .mb.sc .in{padding:16px 18px;gap:8px}.mb.sc h2,.mb.edu .R h2{font-size:22px!important}.mb.sc .s,.mb.sc .w{font-size:16px}.mb .lg{display:inline!important}
-.mb.today{--bg:#1634a8;--sub:#d3defc;--ln:#5571d6;--w:#ffd0b0}[data-m=lt] .mb.today{--bg:#1b46e0;--ink:#fff;--sub:#e3eaff;--ln:#6f8cf2;--w:#ffe0cc;--wf:#ffb07a}[data-m=dk] .mb.today{--bg:#0f236f;--sub:#bccaf5;--ln:#3d54a8}
+.mb.today{--tr:#0f2580;--bg:#1634a8;--sub:#d3defc;--ln:#5571d6;--w:#ffd0b0}[data-m=lt] .mb.today{--tr:#1233ad;--bg:#1b46e0;--ink:#fff;--sub:#e3eaff;--ln:#6f8cf2;--w:#ffe0cc;--wf:#ffb07a}[data-m=dk] .mb.today{--tr:#09174d;--bg:#0f236f;--sub:#bccaf5;--ln:#3d54a8}
 .today h2{font-size:26px!important}.today .dy{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
 .today .bl{background:#eef3f6;color:#12256e;border-radius:4px;padding:10px 12px;font-size:16px;line-height:1.35;display:flex;flex-direction:column}.today .bl b{font-size:24px;line-height:1.2}.today .bl em{font-style:normal;font-weight:700;margin-top:auto}.today .bl.a{background:var(--wf);color:#2b1000}
 .today .day{position:relative;height:42px;margin-top:6px}.today .rail{position:absolute;left:0;right:0;top:8px;height:3px;background:var(--ln)}.today .du{position:absolute;top:5px;height:9px;width:22.2%;background:#eef3f6}.today .du.a{background:var(--wf)}.today .now{position:absolute;top:0;width:3px;height:19px;background:#fff}.today .tk{position:absolute;bottom:0;transform:translateX(-50%);color:var(--sub);font-size:14px}
