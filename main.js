@@ -40,10 +40,10 @@ function gate(){if(IN_())return;const V=$('gv'),W=V.clientWidth,H=V.clientHeight
  const g=$('gw');g.className=low?'side':n==='m'?'m':'';g.style.cssText=`left:${(W-w)/2}px;top:${t}px;width:${w}px;height:${h}px;--mb:${Math.min(0,H-46-t-h)}px`
  const sp=H-t-h-Math.min(0,H-46-t-h)-44;document.body.style.setProperty('--ab',(sp>=76?12:sp+52)+'px');if(mv)RUN()}
 // 일구가 고른 문으로 달려가 문을 연 뒤 done을 부른다. 달리는 동안 같은 문을 다시 누르면 바로 넘어가고, 다른 문을 누르면 그 문으로 간다
-// 움직임을 멈춰 두었거나 기기에서 움직임을 줄였으면 문만 열고 바로 부른다
+// 단추로 움직임을 멈춰 두었으면 문만 열고 바로 부른다. 기기의 「동작 줄이기」가 켜져 있으면 달려가 문을 여는 것까지만 하고 화면이 다가가는 효과는 뺀다(app.css)
 let RUN=null,tm=[];
 function toDoor(i,done){if(RUN){if(RUN.i===i)return RUN();shut()}const e=$(i),G=GT,L=i==='ga1'?-1:1,g=$('gw'),R=$('gr'),op=()=>e.classList.add('op');
- if(FACE.rest()||matchMedia('(prefers-reduced-motion:reduce)').matches||!G){op();done();return}
+ if(FACE.rest()||!G){op();done();return}
  const z=.94*G.dh/G.h,x=G.W/2+L*(G.W/2-G.cx-G.dw/2-G.w*z*.2)-G.W/2,y=G.fl+G.dh*.07-(G.t+G.h*.945),at=(t,f)=>tm.push(setTimeout(f,t));
  RUN=()=>{RUN=null;tm.forEach(clearTimeout);op();done()};RUN.i=i;R.classList.add('run');FACE.act('run',L*1.95);
  g.animate([{transform:'none'},{transform:`translate(${x}px,${y}px) scale(${z})`}],{duration:780,easing:'cubic-bezier(.35,.1,.45,1)',fill:'forwards'});
