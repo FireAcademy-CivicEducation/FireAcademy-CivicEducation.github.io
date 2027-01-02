@@ -1,10 +1,9 @@
-// 화면에 보이는 것. S는 첫 화면의 여섯 화면, V는 다가간 큰 화면, B는 오른쪽 설명과 단추
+// 화면에 보이는 것. S는 휴대폰 분야 쪽의 화면(첫 화면은 room.js), V는 다가간 큰 화면, B는 오른쪽 설명과 단추
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ST={me:true,us:'',day:'',mo:'',ti:'',mat:'',pl:'',half:'',mon:'',fo:'',from:''};
 let T=M.today();
 const {md,mdw,ym,diff,sum,sortL}=M,who=()=>ST.me?'호스트':ST.us,won=n=>Math.round(n/1e4).toLocaleString()+'만 원';
 const TD=()=>{D.over=ST.me?locOver().length:0;return M.todos(D,T,ST.me,{CK:KD.CK,hm:hm()})},on=d=>sortL(D.lessons.filter(l=>l.date===d)),nm=l=>l.group||'개인 접수',next=()=>sortL(D.lessons.filter(l=>l.date>T));
-function arc(a,b,r){const p=t=>[100+r*Math.cos(Math.PI*(1-t)),92-r*Math.sin(Math.PI*(1-t))].map(x=>x.toFixed(1));return `M${p(a)} A${r} ${r} 0 0 1 ${p(b)}`}
 // 제2캠퍼스 교육훈련: 칸 아래 띠와 그 설명
 const dot=d=>`${+d.slice(5,7)}. ${+d.slice(8)}.`,per=r=>r.a===r.b?dot(r.a):`${dot(r.a)}~${dot(r.b)}`,zk=z=>[...new Set(z.map(r=>r.k))],zs=z=>z.length?`<i class="cz"><s>${esc(zk(z)[0])}${z.length>1?` 외 ${z.length-1}`:''}</s></i>`:'',zl=m=>{const n=CAMP.month(m).length;return n?`<p class="zl"><i class="cz"></i>제2캠퍼스 교육훈련 ${n}개 과정</p>`:''};
 // 달력 칸. 토·일 교육이 있는 달만 7칸으로 늘린다
@@ -18,26 +17,16 @@ const facs=()=>(D.conf.places||[]).map(p=>({p,...M.facSt(D,T,p,{CK:KD.CK,hm:hm()
 const old=m=>M.diffM(m.updated,ym(T)),ago=n=>n>0?n+'개월 전':'이번 달',oldN=()=>D.mats.filter(m=>old(m)>=10).length;
 const notes=k=>[...D[k]].sort((a,b)=>(a.at<b.at?1:a.at>b.at?-1:(b.ts||0)-(a.ts||0)));
 const day=a=>a===T?'오늘':md(a);
-// 오늘의 한 줄: 교육 시각까지 짧게
-const dayS=()=>{const q=on(T),nx=next()[0],h=[...new Set(q.map(l=>M.hm(l)))];return `${md(T)} ${M.wd(T)}요일${q.length?', '+h.slice(0,4).join('·')+(h.length>4?' 등':''):nx?`, 다음 교육은 ${mdw(nx.date)}`:''}`};
-// 해야 할 일. 첫 화면에서 바로 눌러 연다
-const tdl=n=>{const Q=TD(),r=x=>`<button class="tdr ${x.hot?'a':''}" data-go="todo:${esc(x.key)}"><b class="el">${esc(x.t)}</b><span class="nb">${esc(x.w)}</span></button>`;return `<div class="td"><p class="th"><b>${ST.me?'해야 할 일':'팀이 해야 할 일'} ${Q.length}건</b>${Q.length>n?`<button data-go="todo">모두 보기</button>`:''}</p>${Q.length?`<div class="tdl">${Q.slice(0,n).map(r).join('')}</div>`:'<p class="s">빠진 일이 생기면 여기에 나옵니다</p>'}</div>`};
+// 휴대폰 교육 쪽의 한 달 달력
 const calR=()=>{const c=cal(ym(T)),nr=notReady(ym(T)),mx=Math.max(1,...c.a.map(x=>x?x.t:0));return `<div class="R"><h2 style="font-size:17px"><span class="lg">${+T.slice(5,7)}월 ${c.q.length}회${nr?', ':''}</span>${nr?`<span class="w">준비 전 ${nr}회</span>`:''}</h2><div class="cal" style="grid-template-columns:repeat(${c.c},1fr)">${c.head.map(x=>`<span>${x}</span>`).join('')}${c.a.map(x=>{if(!x)return '<span></span>';const k=Math.sqrt(x.t/mx);return `<span class="${x.k?'u':''} ${x.a?'a':''} ${x.d===T?'t':''}">${x.k||x.d===T?`<i style="--k:${(.4+k*.54).toFixed(2)};--d:${(16+k*18).toFixed(0)}px;${x.k?'':'background:none'}"></i>`:''}<em>${x.n}</em>${x.z.length?'<i class="cz"></i>':''}</span>`}).join('')}</div>${zl(ym(T))}</div>`};
 const S={
-wx:()=>accS(),
-edu:()=>`<div class="in"><div class="L"><h2>${headE(on(T))}</h2><p class="s">${dayS()}</p>${tdl(6)}</div>${calR()}</div>`,
-stat:()=>{const y=T.slice(0,4),a=M.year(D,y),p=Math.min(1,a.fa?a.n/a.fa:0),ms=[-2,-1,0].map(n=>M.addM(ym(T),n)).map(m=>[+m.slice(5)+'월',M.month(D,m).n]),mx=Math.max(1,...ms.map(m=>m[1]));return `<div class="in"><h2>올해 이수 인원</h2><div class="g"><svg viewBox="0 0 200 100" preserveAspectRatio="xMidYMid meet" role="img" aria-label="올해 ${a.n}명"><path d="${arc(0,1,80)}" fill="none" stroke="var(--tr)" stroke-width="16"/>${p>0?`<path d="${arc(0,p,80)}" fill="none" stroke="var(--hi)" stroke-width="16"/>`:''}<text x="100" y="71" text-anchor="middle" font-size="30" font-weight="700">${a.n.toLocaleString()}명</text><text x="100" y="91" text-anchor="middle" font-size="16">${a.fa?`접수 ${a.fa.toLocaleString()}명의 ${a.p}%`:'끝난 교육 없음'}</text></svg></div>
- <div class="mo x">${ms.map(m=>`<span class="s">${m[0]}</span><u><i style="width:${m[1]/mx*100}%"></i></u><b>${m[1]}명</b>`).join('')}</div></div>`},
 adm:()=>{const r=reps(),b=budOf(T.slice(0,4)),p=b.total?Math.round(b.used/b.total*100):0;return `<div class="in"><h2>${r.length?`남은 보고 ${r.length}건`:'남은 보고가 없습니다'}</h2><div class="li">${r.slice(0,3).map(x=>`<p class="${x.due<=T?'a':''}"><b class="cl">${esc(x.title)}</b><span class="nb">${M.when(T,x.due)}</span></p>`).join('')}</div><div class="bu"><p><span>올해 예산</span><b>${b.total?p+'% 씀':'안 적음'}</b></p><u><i style="width:${Math.min(100,p)}%"></i></u></div></div>`},
 acc:()=>{const c=caseOf(T);return `<div class="in"><h2>사고 사례</h2><p class="cn">${esc(c.t)}</p><p class="s">${dd(c.d)} ${esc(c.p)}</p><p class="cs2">${esc(c.l)}</p></div>`},
 fac:()=>{const f=facs();return `<div class="in"><h2>${facH(f)}</h2><div class="li">${f.slice(0,6).map(x=>`<p class="${x.a?'a':''}"><i></i><b class="el">${esc(x.p.replace(/ 실습장$/,''))}</b><span>${x.s.replace('교육 전·후','전·후')}</span></p>`).join('')}</div></div>`},
 doc:()=>`<div class="in"><div class="r"><h2>강의자료 ${D.mats.length}종</h2>${oldN()?`<p class="w">오래됨 ${oldN()}종</p>`:''}</div>${shelf(0)}</div>`,
 // 전달사항. 누가 언제 남겼는지 함께 보인다
 msg:()=>{const q=notes('msg');return `<div class="in"><h2>전달사항${q.length?` ${q.length}건`:''}</h2>${q.length?`<div class="li">${q.slice(0,3).map((x,i)=>`<p class="${i===2?'x':''}"><u class="cl">${esc(x.text)}</u> <span class="s nb">${esc(x.by)}, ${day(x.at)}</span></p>`).join('')}</div>`:'<p class="s">누르면 팀에 전할 말을 남길 수 있습니다</p>'}</div>`},
-// 휴대폰 「오늘」의 아래 칸: 전달사항 두 개와 사고, 날씨
-wxm:()=>{const q=notes('msg').slice(0,2);return accS().replace('<div class="ac">',`<div class="ms"><p class="th"><b>전달사항</b><button data-go="msg">${q.length?'모두 보기':'남기기'}</button></p>${q.map(x=>`<button class="m1" data-go="msg"><b class="cl">${esc(x.text)}</b><span>${esc(x.by)}, ${day(x.at)}</span></button>`).join('')||'<p class="s">남긴 전달사항이 없습니다</p>'}</div><div class="ac">`)},
 gate:n=>`<i class="il"></i><i class="lf"><b>${n}</b></i>`,
-today:()=>`<div class="in"><h2>${headE(on(T))}</h2><p class="s">${dayS()}</p>${tdl(5)}</div>`,
 // 휴대폰의 교육 쪽: 위에 꼭 할 일 세 가지, 아래에 나머지와 달력
 edm:()=>`<div class="in">${e3()}</div>`,
 // 휴대폰의 시설 쪽: 위에는 할 일 단추, 실습장 목록은 아래에 한 번만 둔다

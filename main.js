@@ -1,31 +1,31 @@
 // 화면을 열고 닫고, 누른 것을 저장으로 잇는다
 {
 // 3D 방 그림(room/)에 있는 화면 네 모서리. 시안의 제작/scene.py가 계산한 값
-const LAY={"pc":{"w":2400,"h":1400,"q":{"edu":[[872,400.0],[1528,400.0],[1528,693.0],[872,693.0]],"adm":[[542,404.29],[848,409.6],[848,685.87],[542,692.26]],"fac":[[1552,409.6],[1858,404.29],[1858,692.26],[1552,685.87]],"wx":[[980,777.0],[1420,777.0],[1420,967.0],[980,967.0]],"doc":[[598,782.11],[950,772.09],[950,958.24],[598,976.13]],"rec":[[1450,772.09],[1802,782.11],[1802,976.13],[1450,958.24]]}},"p":{"w":390,"h":900,"q":{"wall":[[14,205.0],[376,205.0],[376,489.0],[14,489.0]],"desk":[[18,527.0],[372,527.0],[372,743.0],[18,743.0]]}}};
-const $=i=>document.getElementById(i),WALL=['edu','adm','fac'],KEY=['edu','adm','fac','wx','doc','rec'],NM=Object.fromEntries(Object.keys(G).map(k=>[k,G[k][0]])),LV={lt:'밝게',md:'차분하게',dk:'어둡게'};
+const LAY={"p":{"w":390,"h":900,"q":{"wall":[[14,205.0],[376,205.0],[376,489.0],[14,489.0]],"desk":[[18,527.0],[372,527.0],[372,743.0],[18,743.0]]}},"sr":{"pc":{"w":2400,"h":1400,"q":{"mid":[[872,346.0],[1528,346.0],[1528,668.0],[872,668.0]],"left":[[506,350.74],[842,372.36],[842,656.47],[506,659.66]],"right":[[1558,372.36],[1894,350.74],[1894,659.66],[1558,656.47]],"sign":[[1025,288.0],[1375,288.0],[1375,328.0],[1025,328.0]],"m1":[[820,707.28],[1058,704.76],[1058,854.57],[820,861.53]],"m2":[[1081,706.0],[1319,706.0],[1319,858.0],[1081,858.0]],"m3":[[1342,704.76],[1580,707.28],[1580,861.53],[1342,854.57]]}},"m":{"w":390,"h":1100,"q":{"mid":[[14,168.0],[376,168.0],[376,576.0],[14,576.0]],"sign":[[14,111.0],[376,111.0],[376,153.0],[14,153.0]],"m1":[[13,605.02],[129,602.99],[129,692.43],[13,695.59]],"m2":[[137,604.0],[253,604.0],[253,694.0],[137,694.0]],"m3":[[261,602.99],[377,605.02],[377,695.59],[261,692.43]]}}}};
+const $=i=>document.getElementById(i),KEY=['mid','left','right','sign','m1','m2','m3'],NM=Object.fromEntries(Object.keys(G).map(k=>[k,G[k][0]])),LV={lt:'밝게',md:'차분하게',dk:'어둡게'};
 // role: gate(입구), pin(명단), me(호스트), team(크루)
 let br='md',cur='',lay='',s=1,back=null,role='gate',MD=[],pick='',er='',msg='',undo=null,mt=0,busy='',ask='';
 try{br=LV[localStorage.getItem('br3')]?localStorage.getItem('br3'):br}catch(e){}
-const camTo=k=>{const c=cof(k)==='todo'?'edu':cof(k);cam(KEY.includes(c)?c:'')};
+// 연 화면이 첫 화면의 어느 화면인지. 없으면 다가가지 않는다
+const camTo=k=>cam({todo:'sign',msg:'sign',edu:'mid',plan:'mid',rcv:'mid',fac:'mid',sheets:'mid',acc:'left',wx:'left',stat:'right',perf:'m1',log:'m2',srv:'m3',qr:'m3',svt:'m3'}[k]||'');
 // 화면 모서리의 둥글기. 제작/방/scene.py의 RAD와 같다
 const RAD=20;
 // 네모를 네 모서리에 맞추는 원근 변환
 function fit(w,h,q){const [[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=q,dx1=x1-x2,dx2=x3-x2,dy1=y1-y2,dy2=y3-y2,sx=x0-x1+x2-x3,sy=y0-y1+y2-y3,d=dx1*dy2-dx2*dy1,g=(sx*dy2-dx2*sy)/d,k=(dx1*sy-sx*dy1)/d;
  return `matrix3d(${[(x1-x0+g*x1)/w,(y1-y0+g*y1)/w,0,g/w,(x3-x0+k*x3)/h,(y3-y0+k*y3)/h,0,k/h,0,0,1,0,x0,y0,0,1].map(n=>+n.toFixed(8)).join()})`}
 const len=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-for(const [i,k] of KEY.entries()){const e=document.createElement('section');e.id='s-'+k;e.className='sc '+k;e.style.setProperty('--i',i);if(k!=='wx')e.dataset.go=k;if(!['wx','edu'].includes(k)){e.tabIndex=0;e.setAttribute('role','button')}$(WALL.includes(k)?'far':'near').append(e)}
-// 들어온 사람에 따라 화면 자리에 넣을 것. 크루에게는 자료 자리에 사고 사례, 행정 자리에 통계가 나온다
-const SL=k=>k==='rec'?'msg':ST.me?k:{doc:'acc',adm:'stat'}[k]||k;
-function text(){for(const k of KEY){const e=$('s-'+k),j=SL(k);e.innerHTML=S[j]();if(k!=='wx')e.dataset.go=j;e.setAttribute('aria-label',k==='wx'?'날씨와 사고 사례':(IN[j]||NM[j])+(k==='edu'?'':' 화면 앞으로 가기'))}
- const hb=(e,k)=>{const h=e.querySelector('h2');h.innerHTML=`<button data-go="${k}">${h.innerHTML}</button>`};hb($('s-edu'),'edu');
- pages.forEach((e,i)=>{const k=PG[i];e.children[1].innerHTML=S[k==='rec'?'msg':k==='edu'?'edm':k==='fac'?'fcm':k]();e.children[2].innerHTML=i?S.list(k):S.wxm();if(!i)hb(e.children[1],'plan')});if(lay==='m'){tall();mark()}}
-function img(){if(!IN_())return;if(lay==='m'){pages.forEach((e,i)=>e.firstChild.src=`room/${['pa','pe'][i]||'pb'}_${br}_all.webp`);return}for(const [i,l] of [['ib','bg'],['if','fg']])$(i).src=`room/${lay}_${br}_${l}.webp`}
+for(const k of KEY){const e=document.createElement('section');e.id='r-'+k;e.className=`rs ${k} ${/^m\d/.test(k)?'dm':''}`;const g={mid:'edu',left:'acc',right:'stat',m1:'perf',m2:'log',m3:'srv'}[k];if(g)e.dataset.go=g;e.setAttribute('aria-label',{mid:'오늘',left:'사고와 날씨',right:'실적과 만족도',sign:'해야 할 일과 전달사항',m1:'실적 입력',m2:'운영일지',m3:'만족도 설문'}[k]);$('far').append(e)}
+function text(){if(!IN_())return;for(const k of KEY)$('r-'+k).innerHTML=ROOM[k]();if(lay==='pc')ROOM.fit();
+ pages.forEach((e,i)=>{const k=PG[i];if(!i){e.querySelector('.sign').innerHTML=ROOM.sign();e.querySelectorAll('.sd').forEach((x,j)=>x.innerHTML=ROOM['s'+j]());e.querySelectorAll('.nm').forEach((x,j)=>x.innerHTML=ROOM['n'+(j+1)]());return}
+ e.children[1].innerHTML=S[k==='rec'?'msg':k==='edu'?'edm':k==='fac'?'fcm':k]();e.children[2].innerHTML=S.list(k)});if(lay==='m'){tall();mark()}}
+function img(){if(!IN_())return;if(lay==='m'){pages.forEach((e,i)=>e.firstChild.src=i?`room/${i===1?'pe':'pb'}_${br}_all.webp`:`room/sr_m_${br}.webp`);return}$('ib').src=`room/sr_pc_${br}.webp`}
+// 화면 하나를 그림 속 네 모서리에 맞춘다. 글자는 줄이지 않고 큰 창에서만 함께 키운다
+const pin_=(e,q,f)=>{const w=Math.round((len(q[0],q[1])+len(q[3],q[2]))/2/f),h=Math.round((len(q[0],q[3])+len(q[1],q[2]))/2/f);e.style.width=w+'px';e.style.height=h+'px';e.style.transform=fit(w,h,q)};
 function place(){const V=$('v'),n=innerWidth<900?'m':'pc',nw=n!==lay;lay=n;if(nw){if(IN_())close_();img()}gate();if(!IN_())return;if(n==='m'){phone();return}
- const W=V.clientWidth,L=LAY.pc,H=V.clientHeight;// 화면 여섯 개가 늘 다 보이게 맞춘다. 배경은 넉넉히 그려 두었고 가장자리는 바탕색으로 스며든다
- s=Math.min(W/1348,H/672);const r=$('rm'),top=701-H/s/2;
- r.style.cssText=`width:${L.w*s}px;height:${L.h*s}px;left:${(W-L.w*s)/2}px;top:${-top*s}px`;
- for(const k of KEY){const q=L.q[k].map(p=>[p[0]*s,p[1]*s]),w=Math.round((len(q[0],q[1])+len(q[3],q[2]))/2),h=Math.round((len(q[0],q[3])+len(q[1],q[2]))/2),e=$('s-'+k),f=Math.max(1,s);e.style.width=Math.round(w/f)+'px';e.style.height=Math.round(h/f)+'px';e.style.borderRadius=RAD*s/f+'px';e.style.transform=fit(Math.round(w/f),Math.round(h/f),q)}
- if(cur)camTo(cur)}
+ const W=V.clientWidth,L=LAY.sr.pc,H=V.clientHeight;// 화면 일곱 개가 늘 다 보이게 맞춘다. 배경은 넉넉히 그려 두었고 가장자리는 바탕색으로 스며든다
+ s=Math.min(W/1416,H/612);const r=$('rm'),top=276-(H/s-612)*.42;
+ r.style.cssText=`width:${L.w*s}px;height:${L.h*s}px;left:${(W-L.w*s)/2}px;top:${-top*s}px`;for(const k of KEY)pin_($('r-'+k),L.q[k].map(p=>[p[0]*s,p[1]*s]),Math.max(1,s));
+ ROOM.fit();if(cur)camTo(cur)}
 // 입구: 푸른 밤의 관제 홀. 배경은 제작/입구/room.py로 그린 3D 그림이고 벽 위치의 미터로 자리를 맞춘다
 // GV: 그림의 가로 w, 세로 h, 바닥선 위 높이 t, 문 가운데 x, 일구 발 f(바닥선 아래), 일구 키 i
 const GV={pc:{w:14,h:8.5,t:4.6,x:2.15,f:1.568,i:3.25},m:{w:5,h:9,t:4,x:1.27,f:3.155,i:3.54}};
@@ -53,27 +53,34 @@ function toDoor(i,done){if(RUN){if(RUN.i===i)return RUN();shut()}const e=$(i),G=
 function shut(){RUN=null;tm.forEach(clearTimeout);tm=[];const R=$('gr');R.classList.remove('run','stop','zoom');for(const i of ['ga1','ga2'])$(i).classList.remove('op');$('gw').getAnimations().forEach(a=>a.cancel())}
 // 휴대폰: 분야마다 한 장면. 옆으로 밀면 같은 벽을 따라 옆 화면으로 간다
 let PG=[],pages=[],at=0;
+// 「오늘」의 큰 화면에서 옆으로 밀어 보는 세 가지
+const SD=['오늘','사고·날씨','실적'],s3=()=>pages[0].querySelector('.s3'),side=i=>s3().scrollTo({left:i*s3().clientWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+function sided(){const e=s3(),n=Math.round(e.scrollLeft/(e.clientWidth||1));pages[0].querySelectorAll('.stb button').forEach((b,i)=>b.setAttribute('aria-pressed',i===n));[...e.children].forEach((x,i)=>x.inert=i!==n)}
 // 호스트는 여섯 쪽, 크루는 자료와 행정 대신 사고 사례를 넣은 다섯 쪽
-function mkPg(){PG=ST.me?['today','edu','doc','adm','fac','rec']:['today','edu','acc','fac','rec'];$('sw').innerHTML='';pages=PG.map(k=>{const e=document.createElement('section');e.className='pg';e.setAttribute('aria-label',k==='today'?'오늘':NM[k]);e.innerHTML=`<img alt=""><div class="sc mb ${k}" ${k==='today'?'':`data-go="${k==='rec'?'msg':k}"`}></div><div class="sc mb ${k==='today'?'wx':'list'}"></div>`;$('sw').append(e);return e})}
+function mkPg(){PG=ST.me?['today','edu','doc','adm','fac','rec']:['today','edu','acc','fac','rec'];$('sw').innerHTML='';pages=PG.map(k=>{const e=document.createElement('section');e.className='pg';e.setAttribute('aria-label',k==='today'?'오늘':NM[k]);e.innerHTML=k==='today'?`<img alt=""><section class="rs sign" aria-label="해야 할 일과 전달사항"></section><section class="rs mid" aria-label="오늘"><div class="s3">${SD.map(()=>'<div class="sd"></div>').join('')}</div><div class="stb">${SD.map((n,i)=>`<button data-sd="${i}" aria-pressed="${!i}">${n}</button>`).join('')}</div></section>${'<section class="rs nm"></section>'.repeat(3)}`:`<img alt=""><div class="sc mb ${k}" data-go="${k==='rec'?'msg':k}"></div><div class="sc mb list"></div>`;if(k==='today')e.querySelector('.s3').addEventListener('scroll',sided,{passive:true});$('sw').append(e);return e})}
 mkPg();
 function phone(){const W=$('mv').clientWidth,L=LAY.p,z0=Math.min(W/L.w,1.25),h=$('mv').clientHeight,
  // 위아래가 조금 모자라면 7%까지 낮춰 밀지 않고 한 번에 보이게 한다
  z=Math.max(.95,z0*Math.max(.93,Math.min(1,h/(564*z0)))),pw=W<600?W:L.w*z0,H=Math.max(h,564*z),t=Math.max(H-L.h*z,Math.min(0,H/2-474*z)),q=pw/L.w;$('sw').style.height=H+'px';$('sw').style.paddingInline=(W-pw)/2+'px';
- for(const e of pages){e.style.width=pw+'px';e.style.height=H+'px';e.firstChild.style.cssText=`top:${t}px;height:${Math.max(L.h*z,H)}px`;[L.q.wall,L.q.desk].forEach((c,i)=>{e.children[i+1].style.cssText=`left:${c[0][0]*q}px;top:${t+c[0][1]*z}px;width:${(c[1][0]-c[0][0])*q}px;height:${(c[2][1]-c[1][1])*z}px;--i:${i*3};border-radius:${RAD*q}px`})}
- BASE={H,q,z,t,d:L.q.desk,w:L.q.wall};tall();$('sw').scrollLeft=at*pw;mark()}
+ for(const e of pages){e.style.width=pw+'px';e.style.height=H+'px';if(e===pages[0])continue;e.firstChild.style.cssText=`top:${t}px;height:${Math.max(L.h*z,H)}px`;[L.q.wall,L.q.desk].forEach((c,i)=>{e.children[i+1].style.cssText=`left:${c[0][0]*q}px;top:${t+c[0][1]*z}px;width:${(c[1][0]-c[0][0])*q}px;height:${(c[2][1]-c[1][1])*z}px;--i:${i*3};border-radius:${RAD*q}px`})}
+ BASE={H,q,z,t,d:L.q.desk,w:L.q.wall};today_(pw,h);tall();$('sw').scrollLeft=at*pw;mark()}
+// 「오늘」 쪽: 위의 판부터 책상까지 한 번에 보이게 맞춘다. 모자라면 8%까지 낮추고, 그래도 모자라면 위아래로 밀어 본다
+function today_(pw,h){const L=LAY.sr.m,q=pw/L.w,q1=Math.max(1,q),z=Math.max(.92*q1,Math.min(q1,h/612)),H=Math.max(h,606*z),t=-101*z+Math.min(26,(H-606*z)*.25),e=pages[0],n=s3(),i=Math.round(n.scrollLeft/(n.clientWidth||1));e.style.height=(e._h=H)+'px';e.firstChild.style.cssText=`top:${t}px;height:${L.h*z}px`;
+ const Q=k=>L.q[k].map(p=>[p[0]*q,t+p[1]*z]),f=Math.max(1,q);pin_(e.querySelector('.sign'),Q('sign'),f);pin_(e.querySelector('.mid'),Q('mid'),f);e.querySelectorAll('.nm').forEach((x,j)=>pin_(x,Q('m'+(j+1)),f));n.scrollLeft=i*n.clientWidth;sided();
+ document.body.classList.toggle('jt',t+700*z>h-82)}
 // 아래 칸은 내용만큼 길어진다. 먼저 장면을 위로 올려 빈 곳을 쓰고, 그래도 모자라면 위아래로 밀어 본다. 줄이 잘려 숨는 일이 없게 한다
 let BASE=null;
-function tall(){if(!BASE)return;const {H,q,z,t,d,w}=BASE,top=t+d[0][1]*z,h0=(d[2][1]-d[1][1])*z,wt=t+w[0][1]*z;for(const e of pages){const c=e.children[2],n=c.firstElementChild;if(!n)continue;c.style.height='2000px';const k=[...n.children].map(x=>x.getBoundingClientRect()),s=getComputedStyle(n),h=Math.max(h0,k.length?Math.ceil(k.at(-1).bottom-k[0].top+parseFloat(s.paddingTop)+parseFloat(s.paddingBottom)):0),up=Math.min(h-h0,Math.max(0,wt-12)),all=top-up+h;
+function tall(){if(!BASE)return;const {H,q,z,t,d,w}=BASE,top=t+d[0][1]*z,h0=(d[2][1]-d[1][1])*z,wt=t+w[0][1]*z;for(const e of pages.slice(1)){const c=e.children[2],n=c.firstElementChild;if(!n)continue;c.style.height='2000px';const k=[...n.children].map(x=>x.getBoundingClientRect()),s=getComputedStyle(n),h=Math.max(h0,k.length?Math.ceil(k.at(-1).bottom-k[0].top+parseFloat(s.paddingTop)+parseFloat(s.paddingBottom)):0),up=Math.min(h-h0,Math.max(0,wt-12)),all=top-up+h;
  c.style.height=h+'px';c.style.top=top-up+'px';e.children[1].style.top=wt-up+'px';e.firstChild.style.top=t-up+'px';e.style.height=(e._h=all>H-86?all+86:H)+'px'}}
 function mark(){const ph=pages[at]._h;if(ph&&$('sw').style.height!==ph+'px'){$('sw').style.height=ph+'px';$('mv').scrollTop=0}pages.forEach((e,i)=>{e.classList.toggle('at',i===at);e.inert=i!==at});if(window.HS)HS();$('tb').innerHTML=PG.map((k,i)=>{const n=ROW[k==='today'?'todo':k]().filter(r=>r[2]).length,m=i?NM[k]:'오늘';return `<button data-pg="${i}" aria-current="${i===at}" aria-label="${m}${n&&i?`, 확인할 항목 ${n}개`:''}">${m}${n&&i?`<small>${n}건</small>`:''}</button>`}).join('')}
 $('sw').addEventListener('scroll',()=>{const i=Math.round($('sw').scrollLeft/pages[0].offsetWidth);if(i!==at&&lay==='m'){at=i;mark()}},{passive:true});
 function goto_(i){$('sw').scrollTo({left:i*pages[0].offsetWidth,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 $('sw').addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();goto_(Math.max(0,Math.min(PG.length-1,at+d)))}});
-// 카메라가 화면 앞으로 다가간다. 가까운 책상과 먼 벽이 다른 빠르기로 움직인다
-function cam(k){const F=$('far'),N=$('near');if(!k){F.style.transform=N.style.transform='';N.style.opacity=1;return}
- const q=LAY[lay].q[k],r=$('rm'),W=$('v').clientWidth,H=$('v').clientHeight,cx=(q[0][0]+q[1][0]+q[2][0]+q[3][0])/4*s,cy=(q[0][1]+q[1][1]+q[2][1]+q[3][1])/4*s,w=len(q[0],q[1])*s,z=Math.max(1.15,Math.min(2.6,W*.86/w)),
- m=z=>`translate(${(W/2-r.offsetLeft)-cx*z}px,${(H/2-r.offsetTop)-cy*z}px) scale(${z})`,wall=WALL.includes(k);F.style.transform=m(wall?z:1+(z-1)*.55);N.style.transform=m(wall?1+(z-1)*2.2:z);N.style.opacity=wall?0:1}
-const IN_=()=>role==='me'||role==='team',lock=x=>{for(const e of [$('gv'),$('far'),$('near'),$('mv'),$('tb')])e.inert=x};
+// 카메라가 화면 앞으로 다가간다
+function cam(k){const F=$('far');if(!k){F.style.transform='';return}
+ const q=LAY.sr.pc.q[k],r=$('rm'),W=$('v').clientWidth,H=$('v').clientHeight,cx=(q[0][0]+q[1][0]+q[2][0]+q[3][0])/4*s,cy=(q[0][1]+q[1][1]+q[2][1]+q[3][1])/4*s,z=Math.max(1.15,Math.min(2.4,W*.86/(len(q[0],q[1])*s)));
+ F.style.transform=`translate(${(W/2-r.offsetLeft)-cx*z}px,${(H/2-r.offsetTop)-cy*z}px) scale(${z})`}
+const IN_=()=>role==='me'||role==='team',lock=x=>{for(const e of [$('gv'),$('far'),$('mv'),$('tb')])e.inert=x};
 const TEAM=['base','lessons','checks','msg','tmr','mtg','members','fix','conf','logs','sheets','sv','svr'],ALL=[...TEAM,'reports','items','laws','mats','asks','todos','me','tel','certs','files','set','lock'];
 // 좁은 화면에서 지금 항목이 잘려 보이지 않게 옆으로 밀어 둔다
 const tabIn=()=>{const t=$('dt').querySelector('.tabs [aria-current]');if(t){const n=t.parentElement;n.scrollLeft=t.offsetLeft-n.offsetLeft-(n.clientWidth-t.offsetWidth)/2}};
@@ -93,7 +100,7 @@ function show(from){let b=ST.fo?drawF(ST.fo):null;if(!b)ST.fo='';const w=W[cur],
 function filt(){const e=$('lq');if(!e)return;ST.q=e.value;const k=e.value.trim().toLowerCase(),d=k.replace(/-/g,''),b=k.replace(/\s/g,'');let n=0;const r=$('dt').querySelectorAll('tr[data-s]');r.forEach(t=>{const g=t.dataset.g,h=k?!t.dataset.s.includes(k)&&!(d&&t.dataset.s.includes(d))&&!(g&&b&&t.dataset.s.includes(b)):!!g&&g!==(ST.lg||'법률');t.hidden=h;n+=!h});if(k)$('lqn').textContent=n?`${n}건 찾음`:'찾는 것이 없습니다';else if(filt.t)$('lqn').textContent=filt.t}
 function open_(x,via){const i=x.indexOf(':'),k0=i<0?x:x.slice(0,i),a=i<0?'':x.slice(i+1),from=cur;let k=k0;if(!guard()||from==='xf'&&!XE.leave())return;ST.q='';ST.sure='';if(k!==from)ST.nx='';if(!V[k]&&!W[k]||PV.includes(k)&&!ST.me)k='todo';
  if(k==='xf')ST.fi=a;if(k==='qr'||k==='rp')ST[k]=a||ST[k];if(k==='sv'&&a)ST.sv=a;if(!from)HI=[];else if(!via&&from!==k&&from!=='start'){const o=from==='xf'?'xl':from;if(HI[HI.length-1]!==o)HI.push(o)}if(HI.includes(k))HI.length=HI.indexOf(k);if(k==='acc'){if(a.startsWith('k:'))ST.ak=a.slice(2);ST.ac='';ST.an=(newsOf().find(n=>n.items.length)||{}).id||''}if(k!=='ai')aiHush();else if(from!=='ai')FACE.open();if(from==='ai'&&k!=='ai'&&AI.on)AI.d.stop().catch(()=>{});if(k!=='fix'&&k!=='conf'&&k!=='start')ST.from=k;else if(k==='fix')ST.from=cur;
- if(k==='doc')ST.mat=a||ST.mat||(D.mats[0]||{}).id||'';if(k==='todo'){const q=TD().map(r=>r.key);ST.ti=q.includes(a)?a:q.includes(ST.ti)?ST.ti:q[0]||''}if(k==='fac'){const f=facs();ST.pl=a||(f.find(x=>x.a)||f[0]||{}).p||''}if(k==='plan'&&from!=='plan'&&via!=='back'){ST.mo=ym(T);ST.day=T}if(k==='stat'&&via!=='back'){ST.mon=ym(T);ST.half=`${T.slice(0,4)}-${+T.slice(5,7)>6?1:0}`}
+ if(k==='doc')ST.mat=a||ST.mat||(D.mats[0]||{}).id||'';if(k==='todo'){const q=TD().map(r=>r.key);ST.ti=q.includes(a)?a:q.includes(ST.ti)?ST.ti:q[0]||''}if(k==='fac'){const f=facs();ST.pl=a||(f.find(x=>x.a)||f[0]||{}).p||''}if(k==='plan'&&from!=='plan'&&via!=='back'){ST.day=a||T;ST.mo=ym(ST.day)}if(k==='stat'&&via!=='back'){ST.mon=ym(T);ST.half=`${T.slice(0,4)}-${+T.slice(5,7)>6?1:0}`}
  cur=k;er='';ask='';ST.fo='';ST.aif='';if(lay!=='m'){$('v').classList.add('mv');from||camTo(k)}lock(true);show(from);bar();save_();tabIn();$('dt').querySelector('.p').scrollTop=0;$('dt').querySelector('h1').focus({preventScroll:true});if(k==='acc'&&a==='n')$('nws').scrollIntoView({block:'nearest'});if(k==='acc'&&a.startsWith('k:'))$('cas').scrollIntoView({block:'start'})}
 function close_(){const from=cur;if(!guard()||from==='xf'&&!XE.leave())return;IMP=null;HI=[];ST.nx='';aiHush();if(AI.on)AI.d.stop().catch(()=>{});ST.q='';ST.sure='';cur='';er='';ST.fo='';$('dt').hidden=true;$('dt').innerHTML='';if(lay!=='m'){$('v').classList.add('mv');cam('')}lock(false);text();bar();save_();if(from)(lay==='m'?pages[at].querySelector('button')||$('sw'):back&&back.isConnected?back:$('nv').firstChild).focus({preventScroll:true})}
 const SC=['.p','.q','.sl','.big .in'];
@@ -154,7 +161,7 @@ async function seed(full,wipe){if(busy)return;busy='seed';er='';if(cur==='start'
  const cf=full?x.conf:{courses:M.COURSES,places:M.PLACES},step=(a,b)=>{const p=$('sp');if(p)p.textContent=`자료 ${b}개를 넣는 중입니다.`;else if(a<b)say(`자료 ${b}개를 바꾸는 중입니다.`)};
  try{await saveAll(ops,step);await put1({c:'conf',id:'main',d:cf});if(fs.length)FX.drop(fs);FL.drop(xs);busy='';ask='';cur='';close_();say(full?'가상 자료를 넣었습니다. 이것저것 눌러 보세요.':'빈 상태입니다. 접수 입력부터 해 보세요.')}catch(e){busy='';er=WHY(e);cur==='start'?start():setup()}}
 function bar(){const i=IN_();document.body.dataset.r=i?'in':'gate';$('nv').innerHTML=i?[['','오늘'],...(ST.me?['edu','doc','adm','fac','rec']:['edu','acc','fac','rec']).map(k=>[k,NM[k]])].map(([k,n])=>`<button data-go="${k}" aria-current="${k===(cur?cof(cur).replace('todo',''):'')}">${n}</button>`).join(''):'';
- $('wb').innerHTML=`<span><b>${ST.me?'호스트':esc(ST.us)}</b><i></i></span><small>시험용, 3D 그림</small>`;$('wb').setAttribute('aria-label',(ST.me?'호스트':'크루 '+ST.us)+' 메뉴');
+ $('wb').innerHTML=`<span><b>${ST.me?'호스트':esc(ST.us)}</b><i></i></span><small>시험용, 3D 그림(실제 사진 아님)</small>`;$('wb').setAttribute('aria-label',(ST.me?'호스트':'크루 '+ST.us)+' 메뉴');
  const lvB=Object.keys(LV).map(k=>`<button data-lv="${k}" aria-pressed="${k===br}">${LV[k]}</button>`).join('');$('mn').innerHTML=`<div class="lv2" role="group" aria-label="화면 밝기">${lvB}</div><button data-go="fix">고칠 점 적기</button><button data-do="mem">${ST.me?'설정':'내 숫자 바꾸기'}</button><button data-go="hist">업데이트 내역</button><button data-do="in:gate">입구로 나가기</button><button data-do="unlink">이 기기의 연결 끊기</button><p>시험용, 3D 그림(실제 사진 아님)</p>`;$('nm').hidden=!netE;$('nm').textContent=netE?netE.code==='unavailable'?'저장소와 연결이 끊겼습니다. 인터넷을 확인해 주세요.':netE.code==='revoked'?'GitHub 열쇠를 쓸 수 없습니다. 새 열쇠로 다시 연결해 주세요.':`저장소를 확인하지 못했습니다. ${netE.message}`:'';$('jv').hidden=!i;$('jv').setAttribute('aria-current',cur==='ai');if(i)FACE.up();
  $('lv').innerHTML=lvB;document.documentElement.dataset.m=br;tell()}
 const menu=x=>{$('mn').hidden=!x;$('wb').setAttribute('aria-expanded',x);if(window.HS)HS()};
@@ -192,6 +199,8 @@ fd:k=>fdShow(k),fdask:()=>fdAsk(),fdins:async()=>{const r=await LOC.d.install.re
 purge:async()=>{const ov=locOver(),L=ov.filter(x=>x.date),ids=new Set(L.map(l=>l.id)),C=D.certs.filter(c=>ids.has(c.lesson)||ov.includes(c)),rows=[...L,...C].map(x=>LOC.map.get(x.id)).filter(Boolean);if(!ov.length)return;if(await commit([...rows.map(r=>({c:'_loc',id:r.id,d:null})),...L.map(l=>({c:'lessons',id:l.id,d:{...strip(l),names:[],purged:true}})),...C.map(c=>({c:'certs',id:c.id,d:{...strip(c),purged:true}}))],`${ov.length}건의 개인정보를 지웠습니다. 번호와 인원은 남아 있습니다. 받아 둔 대장과 이수증 파일은 직접 지워 주세요.`,1)){await sweep(rows)}},
 orph:async()=>{const rows=locOrphan().map(i=>LOC.map.get(i));if(rows.length&&await commit(rows.map(r=>({c:'_loc',id:r.id,d:null})),`${rows.length}건을 지웠습니다.`,1))await sweep(rows)},
 // 하루를 골라 교육일정으로
+// 목록을 열고 그 안의 적는 칸까지 바로 연다
+pf:x=>{const [k,f]=x.split('|');open_(k);if(cur!==k)return;ST.fo=f;show(k);$('dt').querySelector('.p').scrollTop=0},
 pday:d=>{open_('plan');if(cur!=='plan')return;ST.day=d;ST.mo=ym(d);again()},
 // 전에 적은 내용 고르기
 pk:k=>{const b=$('pk-'+k),v=$('dt').querySelector(`[data-do="pk:${k}"]`),was=!b.hidden;$('dt').querySelectorAll('.pk').forEach(x=>{x.hidden=true;x.innerHTML=''});$('dt').querySelectorAll('.cv').forEach(x=>x.setAttribute('aria-expanded',false));if(was)return;const s=b.closest('form').dataset.form,nt=b.closest('form').dataset.note,x=s&&getF(s).fields.find(y=>y.k===k),a=x?past(s,x):k==='nw'?pastN('mtg','who'):pastN(nt,'text');b.innerHTML=a.length?a.map((t,i)=>`<button type="button" data-do="pv:${k}:${i}">${esc(t)}</button>`).join(''):'<i>전에 적은 내용이 없습니다</i>';b._a=a;b.hidden=false;v.setAttribute('aria-expanded',true)},
@@ -228,6 +237,7 @@ addEventListener('click',e=>{const t=e.target,q=n=>t.closest(`[data-${n}]`),qk=q
  else if(fo){if(!guard())return;if(cur==='conf')keepM();if(msg)say('');ST.dq='';ST.fo=fo.dataset.fo;show(cur);$('dt').querySelector('.p').scrollTop=0;((lay!=='m'&&$('dt').querySelector('.fm :is(input,textarea)'))||$('dt').querySelector('h1')).focus({preventScroll:true})}
  else if(dd){const x=dd.dataset.do,i=x.indexOf(':');if(x==='pdel'){const r=dd.closest('.pr');if($('prs').children.length>1){if([...r.querySelectorAll('input')].some(e=>e.defaultValue&&e.type!=='checkbox'))r.closest('.fm').dataset.ch=1;r.remove()}else r.querySelectorAll('input').forEach(e=>e.type==='checkbox'?e.checked=false:e.value='')}else i<0?A[x](''):A[x.slice(0,i)](x.slice(i+1))}
  else if(pg)goto_(+pg.dataset.pg);
+ else if(q('sd'))side(+q('sd').dataset.sd);
  else if(lv){if(cur==='conf'&&ST.me)keepM();br=lv.dataset.lv;try{localStorage.setItem('br3',br)}catch(e){}bar();img();gate();$($('mn').hidden?'lv':'mn').querySelector('[aria-pressed=true]').focus()}
  else if(go){const k=go.dataset.go;if(!k){if(cur)close_()}else{if(!guard()||cur==='xf'&&!XE.leave())return;IMP=null;if(!cur)back=go.closest('#rm')?go:null;open_(k,go.closest('.tabs')?'tab':'')}}
  else if(t.id==='dt'&&role!=='pin'&&role!=='key'&&role!=='link'&&cur!=='start'&&!typing())close_()});
@@ -262,12 +272,12 @@ for(const n of ['dragover','dragleave','drop'])addEventListener(n,e=>{if(!e.data
 // 엑셀에서 복사한 이수자 여러 명을 한 번에 넣는다
 addEventListener('paste',e=>{if(e.target.name!=='p_name')return;const t=e.clipboardData.getData('text');if(!/[\t\n]/.test(t.trim()))return;const a=P.people(t);if(!a.length||$('prs').parentNode.querySelector('[data-do=padd]')==null)return;e.preventDefault();const r=e.target.closest('.pr'),v=[...r.querySelectorAll('input:not([type=checkbox])')].some(x=>x.value);r.insertAdjacentHTML('afterend',a.map(p=>pRow(p)).join(''));if(!v)r.remove();$('prs').closest('.fm').dataset.ch=1;say(`${a.length}명을 넣었습니다. 개인정보 수집 동의를 확인해 주세요.`)});
 addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&e.target.closest('.fm')){e.preventDefault();e.target.closest('.fm').requestSubmit();return}if(e.key==='Escape'&&e.target.closest&&e.target.closest('.xbody'))return;if(e.key==='Escape'){if(!$('mn').hidden){menu(0);$('wb').focus()}else if(role==='pin'||role==='key')enter('gate');else if(ST.fo){if(guard()){ST.fo='';again()}}else if(cur&&cur!=='start')close_()}if((e.key==='Enter'||e.key===' ')&&e.target.matches('.sc[role=button]')){e.preventDefault();back=e.target;open_(e.target.dataset.go)}});
-// 마우스를 움직이면 책상과 벽이 조금 다르게 움직여 깊이가 보인다
-if(matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches)$('v').addEventListener('pointermove',e=>{if(cur||lay==='m')return;$('v').classList.remove('mv');const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;$('far').style.transform=`translate(${-x*5}px,${-y*3}px) scale(1.004)`;$('near').style.transform=`translate(${-x*16}px,${-y*7}px) scale(1.012)`});
+// 마우스를 움직이면 방이 조금 따라 움직인다
+if(matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches)$('v').addEventListener('pointermove',e=>{if(cur||lay==='m')return;$('v').classList.remove('mv');const x=e.clientX/innerWidth-.5,y=e.clientY/innerHeight-.5;$('far').style.transform=`translate(${-x*8}px,${-y*5}px)`});
 const light_=()=>{for(const e of [$('v'),$('mv')]){e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1400)}};
 for(const [i,n] of [['ga1','호스트'],['ga2','크루']])$(i).innerHTML=S.gate(n);
-// 날짜가 바뀌면 다시 계산한다. 시각 막대도 5분마다 움직인다
-const tick=()=>{const t=M.today(),c=t!==T;if(c){if(ST.day===T)ST.day=t;if(ST.mo===ym(T))ST.mo=ym(t);T=t}if(IN_()&&(c||!cur))fresh()};setInterval(tick,3e5);setInterval(()=>{if(cur==='qr'&&!document.hidden&&GH.now&&IN_())GH.now.poll()},1e4);document.addEventListener('visibilitychange',()=>document.hidden||tick());
+// 날짜가 바뀌면 다시 계산한다. 시계와 시각 막대도 1분마다 움직인다
+const tick=()=>{const t=M.today(),c=t!==T;if(c){if(ST.day===T)ST.day=t;if(ST.mo===ym(T))ST.mo=ym(t);T=t}if(IN_()&&(c||!cur))fresh()};setInterval(tick,6e4);setInterval(()=>{if(cur==='qr'&&!document.hidden&&GH.now&&IN_())GH.now.poll()},1e4);document.addEventListener('visibilitychange',()=>document.hidden||tick());
 UI.say=say;UI.commit=commit;UI.again=again;UI.open=open_;cur_=()=>cur;LOC.on=()=>fresh();LOC.say=t=>say(t);WX.on=()=>fresh();
 STO.on=c=>{fresh();if(c==='set')fdOnly();if(['lessons','certs','set'].includes(c))fdTouch()};STO.fail=()=>{if(role==='key'){er='호스트 자료를 읽지 못했습니다. 인터넷이 되는지 확인해 주세요.';key()}else say('자료를 불러오지 못했습니다. 잠시 뒤 다시 불러옵니다.')};
 addEventListener('change',e=>{if('see' in e.target.dataset)e.target.form.querySelectorAll('input:not([type=checkbox])').forEach(x=>x.type=e.target.checked?'text':'password')});
