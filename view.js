@@ -36,7 +36,7 @@ doc:()=>`<div class="in"><div class="r"><h2>강의자료</h2>${oldN()?`<p class=
 msg:()=>{const q=notes('msg');return `<div class="in"><h2>전달사항${q.length?` ${q.length}건`:''}</h2>${q.length?`<div class="li">${q.slice(0,3).map((x,i)=>`<p class="${i===2?'x':''}"><u class="cl">${esc(x.text)}</u> <span class="s nb">${esc(x.by)}, ${day(x.at)}</span></p>`).join('')}</div>`:'<p class="s">누르면 팀에 전할 말을 남길 수 있습니다</p>'}</div>`},
 // 휴대폰 「오늘」의 아래 칸: 전달사항 두 개와 사고, 날씨
 wxm:()=>{const q=notes('msg').slice(0,2);return accS().replace('<div class="ac">',`<div class="ms"><p class="th"><b>전달사항</b><button data-go="msg">${q.length?'모두 보기':'남기기'}</button></p>${q.map(x=>`<button class="m1" data-go="msg"><b class="cl">${esc(x.text)}</b><span>${esc(x.by)}, ${day(x.at)}</span></button>`).join('')||'<p class="s">남긴 전달사항이 없습니다</p>'}</div><div class="ac">`)},
-gate:n=>`<i class="il"></i><i class="lf"><b>${n}</b><i class="kn"></i></i>`,
+gate:n=>`<i class="il"></i><i class="lf"><b>${n}</b></i>`,
 today:()=>`<div class="in"><h2>${headE(on(T))}</h2><p class="s">${dayS()}</p>${tdl(5)}</div>`,
 // 휴대폰의 교육 쪽: 위에 꼭 할 일 세 가지, 아래에 나머지와 달력
 edm:()=>`<div class="in">${e3()}</div>`,

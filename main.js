@@ -26,20 +26,25 @@ function place(){const V=$('v'),n=innerWidth<900?'m':'pc',nw=n!==lay;lay=n;if(nw
  r.style.cssText=`width:${L.w*s}px;height:${L.h*s}px;left:${(W-L.w*s)/2}px;top:${-top*s}px`;
  for(const k of KEY){const q=L.q[k].map(p=>[p[0]*s,p[1]*s]),w=Math.round((len(q[0],q[1])+len(q[3],q[2]))/2),h=Math.round((len(q[0],q[3])+len(q[1],q[2]))/2),e=$('s-'+k),f=Math.max(1,s);e.style.width=Math.round(w/f)+'px';e.style.height=Math.round(h/f)+'px';e.style.borderRadius=RAD*s/f+'px';e.style.transform=fit(Math.round(w/f),Math.round(h/f),q)}
  if(cur)camTo(cur)}
-// 입구: 벽에 작은 문 두 개, 그 앞에 크게 선 일구. 문 아래끝이 벽과 바닥이 만나는 곳이다
+// 입구: 푸른 밤의 관제 홀. 배경은 제작/입구/room.py로 그린 3D 그림이고 벽 위치의 미터로 자리를 맞춘다
+// GV: 그림의 가로 w, 세로 h, 바닥선 위 높이 t, 문 가운데 x, 일구 발 f(바닥선 아래), 일구 키 i
+const GV={pc:{w:14,h:8.5,t:4.6,x:2.15,f:1.568,i:3.25},m:{w:5,h:9,t:4,x:1.27,f:3.155,i:3.54}};
 let GT=null;
-function gate(){if(IN_())return;const V=$('gv'),W=V.clientWidth,H=V.clientHeight,m=innerWidth<900,side=m&&H<430;let dw,dh,top,cx,h;
- if(side){dh=H*.56;dw=dh*.6;top=H*.1;cx=W*.13}else if(m){dw=Math.min(W*.29,150);dh=Math.min(dw*1.8,H*.34);top=Math.max(16,H*.05);cx=W*.035+dw/2}else{dh=Math.min(H*.42,360);dw=dh*.56;top=H*.56-dh;cx=W/2-Math.min(W*.23,330)}
- const fl=top+dh;h=side?H-62:m?Math.min(W*1.1,H-50-fl+dh*.3):H*.62;const w=h*600/710,t=H-48-h;
- $('gl').style.height=fl+'px';const mv=RUN&&(GT.W!==W||GT.H!==H);GT={W,H,dw,dh,fl,cx,w,h,t};
- for(const [i,x] of [['ga1',cx],['ga2',W-cx]])$(i).style.cssText=`left:${x-dw/2}px;top:${top}px;width:${dw}px;height:${dh}px;--d:${dw}px`;
- const g=$('gw');g.className=side?'side':m?'m':'';g.style.cssText=`left:${(W-w)/2}px;top:${t}px;width:${w}px;height:${h}px`;if(mv)RUN()}
+function gate(){if(IN_())return;const V=$('gv'),W=V.clientWidth,H=V.clientHeight,n=W/H<.8?'m':'pc',L=GV[n],low=n==='pc'&&H<430,need=n==='m'?6.2:low?4.35:5.25,k=Math.min(Math.max(W/L.w,H/L.h,Math.min(W/(n==='m'?4:6.6),H/need)),n==='m'?W/3.87:H/4.3),
+ // 남는 높이는 위아래로 나눈다. 아주 길쭉하거나 넓은 창에서는 문과 일구가 잘리지 않는 것을 먼저 하고, 그림 밖은 바탕색으로 둔다
+ ex=H/k-need,tp=Math.min(L.t,Math.max(H/k-(L.h-L.t),(n==='m'?2.6:low?2.5:3.15)+ex*.45)),fl=tp*k,z=9/8.88,dw=1.1*z*k,dh=2.25*z*k,top=fl-(1.5+.75*z)*k,cx=W/2-L.x*z*k,h=L.i*k,w=h*600/710,t=fl+L.f*k-h*.945;
+ const mv=RUN&&(GT.W!==W||GT.H!==H);GT={W,H,dw,dh,fl,cx,w,h,t};
+ const R=$('gr'),bw=L.w*k,bh=L.h*k,bx=(W-bw)/2,by=fl-L.t*k;R.style.setProperty('--gb',`url(room/go_${n}_${br}.webp)`);R.style.setProperty('--gs',`${bw}px ${bh}px`);$('gl').style.cssText=`left:${bx}px;top:${by}px;width:${bw}px;height:${bh}px`;
+ // 문짝은 배경 그림에서 문 자리를 그대로 오려 쓴다
+ for(const [i,x] of [['ga1',cx],['ga2',W-cx]])$(i).style.cssText=`left:${x-dw/2}px;top:${top}px;width:${dw}px;height:${dh}px;--d:${dw}px;--gp:${bx-x+dw/2}px ${by-top}px`;
+ const g=$('gw');g.className=low?'side':n==='m'?'m':'';g.style.cssText=`left:${(W-w)/2}px;top:${t}px;width:${w}px;height:${h}px;--mb:${Math.min(0,H-46-t-h)}px`
+ const sp=H-t-h-Math.min(0,H-46-t-h)-44;document.body.style.setProperty('--ab',(sp>=76?12:sp+52)+'px');if(mv)RUN()}
 // 일구가 고른 문으로 달려가 문을 연 뒤 done을 부른다. 달리는 동안 같은 문을 다시 누르면 바로 넘어가고, 다른 문을 누르면 그 문으로 간다
 // 움직임을 멈춰 두었거나 기기에서 움직임을 줄였으면 문만 열고 바로 부른다
 let RUN=null,tm=[];
 function toDoor(i,done){if(RUN){if(RUN.i===i)return RUN();shut()}const e=$(i),G=GT,L=i==='ga1'?-1:1,g=$('gw'),R=$('gr'),op=()=>e.classList.add('op');
  if(FACE.rest()||matchMedia('(prefers-reduced-motion:reduce)').matches||!G){op();done();return}
- const z=.94*G.dh/G.h,x=G.W/2+L*(G.W/2-G.cx-G.dw/2-G.w*z*.2)-G.W/2,y=G.fl+G.dh*.05-(G.t+G.h*.95),at=(t,f)=>tm.push(setTimeout(f,t));
+ const z=.94*G.dh/G.h,x=G.W/2+L*(G.W/2-G.cx-G.dw/2-G.w*z*.2)-G.W/2,y=G.fl+G.dh*.07-(G.t+G.h*.945),at=(t,f)=>tm.push(setTimeout(f,t));
  RUN=()=>{RUN=null;tm.forEach(clearTimeout);op();done()};RUN.i=i;R.classList.add('run');FACE.act('run',L*1.95);
  g.animate([{transform:'none'},{transform:`translate(${x}px,${y}px) scale(${z})`}],{duration:780,easing:'cubic-bezier(.35,.1,.45,1)',fill:'forwards'});
  at(760,()=>{R.classList.add('stop');FACE.act('reach',L*1.95)});at(920,op);at(1180,()=>FACE.act('done',L*.35));
@@ -220,7 +225,7 @@ addEventListener('click',e=>{const t=e.target,q=n=>t.closest(`[data-${n}]`),qk=q
  else if(fo){if(!guard())return;if(cur==='conf')keepM();if(msg)say('');ST.dq='';ST.fo=fo.dataset.fo;show(cur);$('dt').querySelector('.p').scrollTop=0;((lay!=='m'&&$('dt').querySelector('.fm :is(input,textarea)'))||$('dt').querySelector('h1')).focus({preventScroll:true})}
  else if(dd){const x=dd.dataset.do,i=x.indexOf(':');if(x==='pdel'){const r=dd.closest('.pr');if($('prs').children.length>1){if([...r.querySelectorAll('input')].some(e=>e.defaultValue&&e.type!=='checkbox'))r.closest('.fm').dataset.ch=1;r.remove()}else r.querySelectorAll('input').forEach(e=>e.type==='checkbox'?e.checked=false:e.value='')}else i<0?A[x](''):A[x.slice(0,i)](x.slice(i+1))}
  else if(pg)goto_(+pg.dataset.pg);
- else if(lv){if(cur==='conf'&&ST.me)keepM();br=lv.dataset.lv;try{localStorage.setItem('br3',br)}catch(e){}bar();img();$('lv').querySelector('[aria-pressed=true]').focus()}
+ else if(lv){if(cur==='conf'&&ST.me)keepM();br=lv.dataset.lv;try{localStorage.setItem('br3',br)}catch(e){}bar();img();gate();$('lv').querySelector('[aria-pressed=true]').focus()}
  else if(go){const k=go.dataset.go;if(!k){if(cur)close_()}else{if(!guard()||cur==='xf'&&!XE.leave())return;IMP=null;if(!cur)back=go.closest('#rm')?go:null;open_(k,go.closest('.tabs')?'tab':'')}}
  else if(t.id==='dt'&&role!=='pin'&&role!=='key'&&role!=='link'&&cur!=='start'&&!typing())close_()});
 addEventListener('submit',async e=>{e.preventDefault();const f=e.target,v=i=>$(i).value;
