@@ -34,6 +34,8 @@ const checked=(D,date,place)=>D.checks.filter(c=>c.date===date&&c.place===place)
 const lastCheck=(D,place)=>D.checks.filter(c=>c.place===place).sort(by(c=>c.date+(c.at||''))).pop();
 const ready=(D,T,l)=>{const w=[];if(!l.ok)w.push('확정 전');if(l.date===T){const c=pls(l).map(p=>checked(D,T,p));if(c.some(x=>!x))w.push('점검 전');if(c.some(x=>x&&!x.ok))w.push('이상 있음')}
  if(l.done==null&&D.items.some(it=>{if(it.course!==l.course||!short(D,T,it)||l.date<T||diff(T,l.date)>14)return false;let left=+it.have||0;for(const x of sortL(D.lessons.filter(x=>x.course===it.course&&x.date>=T&&x.done==null))){left-=x.count*it.per;if(x.id===l.id)return left<0}return false}))w.push('물품 모자람');return w};
+// 최근 30일에 실적은 적었는데 운영일지가 없는 교육
+const noLog=(D,T)=>sortL(D.lessons.filter(l=>l.date<=T&&diff(l.date,T)<=30&&l.done!=null&&!isSub(D,l)&&!(D.logs||[]).some(x=>x.id===l.id)));
 // 챙길 일: 적어 둔 자료에서 빠진 것과 기한이 가까운 것을 찾는다. team이 참이면 팀원도 본다
 function todos(D,T,me,X={}){const o=[],p=(key,t,due,late,team,y,go,x)=>o.push({key,t,due,w:due?when(T,due):'',late:!!late||!!due&&due<=T,team,y,go,x});
  const td=D.lessons.filter(l=>l.date===T),pl=[...new Set(sortL(td).flatMap(pls))];
@@ -46,12 +48,15 @@ function todos(D,T,me,X={}){const o=[],p=(key,t,due,late,team,y,go,x)=>o.push({k
  for(const i of D.items){const n=short(D,T,i);if(n){const l=sortL(D.lessons.filter(l=>l.course===i.course&&l.date>=T))[0];p('item:'+i.id,i.name+' 채우기',l.date,diff(T,l.date)<=3,0,`앞으로 2주 교육에 ${need(D,T,i)}개가 필요한데 ${+i.have||0}개 남았습니다.`,'bud',`${n}개 모자람`);o[o.length-1].w=l.date===T?'오늘 교육 전':md(l.date)+' 교육 전'}}
  const nd=undone(D,T),ns=sortL(D.lessons.filter(l=>diff(l.date,T)>=3&&diff(l.date,T)<=30&&l.done!=null&&l.score==null));
  if(nd.length){p('done',`실적 입력 ${nd.length}회`,'',diff(nd[0].date,T)>=3,1,`${nd.slice(0,3).map(l=>mdw(l.date)+' '+(l.group||l.course)).join(', ')}${nd.length>3?' 등':''}. 적지 않으면 통계에서 빠집니다.`,'perf');o[o.length-1].w='교육 끝남'}
+ const nl=noLog(D,T);if(nl.length){p('log',`운영일지 쓰기 ${nl.length}회`,'',diff(nl[0].date,T)>=3,1,`${nl.slice(0,3).map(l=>mdw(l.date)+' '+(l.group||l.course)).join(', ')}${nl.length>3?' 등':''}. 실적은 적었고 운영일지가 남았습니다.`,'log');o[o.length-1].w='교육 끝남'}
  if(ns.length){p('score',`만족도 점수 입력 ${ns.length}회`,'',0,1,`${ns.slice(0,3).map(l=>mdw(l.date)+' '+(l.group||l.course)).join(', ')}${ns.length>3?' 등':''}. 교육이 끝난 지 3일이 넘었습니다.`,'srv');o[o.length-1].w='점수 없음'}
  for(const a of D.laws)if(diff(T,a.next)<=3)p('law:'+a.id,a.name+' 바뀌었는지 보기',a.next,0,0,a.last?`마지막으로 확인한 날은 ${mdw(a.last)}입니다.`:'확인한 날이 적혀 있지 않습니다.','law');
  if(me&&D.over){p('over',`보관 기간 지난 개인정보 ${D.over}건`,'',1,0,'정해 둔 보관 기간이 지났습니다. 지울 것을 확인해 주세요.','pc');o[o.length-1].w='보관 기간 지남'}
  if(me)for(const m of D.mats){const n=diffM(m.updated,ym(T));if(n>=10){p('mat:'+m.id,m.name+' 자료 살피기','',0,0,`마지막으로 고친 때가 ${n}개월 전입니다. 바뀐 내용이 있는지 살펴보고 고쳐 주세요.`,'doc');o[o.length-1].w=n+'개월 지남'}}
  for(const n of D.mtg)if(n.due&&!n.done&&diff(T,n.due)<=7)p('mtg:'+n.id,n.text,n.due,0,1,`회의에서 정한 일입니다. 적은 사람은 ${n.by}입니다.`,'mtg');
  if(me)for(const t of D.todos)if(!t.done)p('own:'+t.id,t.text,t.due||'',0,0,'직접 적은 할 일입니다.','todo');
+ // 주황으로 보일 것(hot): 기한이 지났거나 오늘까지인 것, 오늘 교육 전에 할 것, 고쳐야 할 이상, 끝난 지 3일이 넘은 기록. 나머지는 순서만 앞에 둔다
+ for(const q of o){const k=q.key.split(':')[0],l=k==='ok'&&D.lessons.find(l=>'ok:'+l.id===q.key),a=k==='ask'&&D.asks.find(a=>'ask:'+a.id===q.key);q.hot=l?l.date===T:a?diff(a.date,T)>=7:k==='item'?q.w==='오늘 교육 전':q.late}
  return o.filter(q=>me||q.team).map((q,i)=>({...q,i})).sort((a,b)=>(b.late-a.late)||((a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:a.i-b.i))}
 // 달별 접수 인원(a), 이수 인원(n), 횟수(t). fa는 실적을 적은 교육의 접수 인원이라 이수율은 fa로 낸다
 const month=(D,m)=>{const all=D.lessons.filter(l=>ym(l.date)===m),q=all.filter(l=>l.done!=null&&!isSub(D,l)),fin=l=>isSub(D,l)?(D.lessons.find(x=>x.id===l.with)||{}).done!=null:l.done!=null;return {n:sum(q,l=>l.done),t:q.length,a:sum(all,l=>l.count),fa:sum(all.filter(fin),l=>l.count),by:Object.entries(q.reduce((a,l)=>(a[l.course]=(a[l.course]||0)+ +l.done,a),{})).sort((a,b)=>b[1]-a[1])}};
@@ -63,12 +68,16 @@ const HOL=new Set('2026-01-01 2026-02-16 2026-02-17 2026-02-18 2026-03-01 2026-0
 const off=d=>isWk(d)||HOL.has(d)||['01-01','03-01','05-01','05-05','06-06','07-17','08-15','10-03','10-09','12-25'].includes(d.slice(5));
 // 그날 실습장의 점검 상태. 근무일에는 교육이 없어도 교육 전과 교육 후에 점검한다. 쉬는 날에는 교육에 쓰는 곳만 본다
 // o: {CK 점검표가 있는 실습장, hm 지금 시각}. k는 bad, pre, post, both, done, rest 가운데 하나이고 a는 지금 챙길 것
-const facSt=(D,T,p,o={})=>{const c=lastCheck(D,p),f=(o.CK||{})[p],use=D.lessons.some(l=>l.date===T&&pls(l).includes(p)),pm=(o.hm||'')>='12:00',has=k=>(D.sheets||[]).some(s=>s.kind===k&&s.date===T&&s.place===p),R=(k,s,a=0)=>({k,s,a,use,c});
+// 끝나는 시각. 적지 않은 교육은 시작하고 두 시간 뒤로 본다
+const endT=l=>{if(l.e)return l.e;const [a,b]=st(l).split(':').map(Number);return `${String(Math.min(a+2,23)).padStart(2,'0')}:${String(b).padStart(2,'0')}`},lastEnd=q=>q.map(endT).sort().pop()||'';
+const facSt=(D,T,p,o={})=>{const c=lastCheck(D,p),f=(o.CK||{})[p],use=D.lessons.some(l=>l.date===T&&pls(l).includes(p)),has=k=>(D.sheets||[]).some(s=>s.kind===k&&s.date===T&&s.place===p),R=(k,s,a=0)=>({k,s,a,use,c});
  if(c&&!c.ok)return R('bad','이상 있음',1);
  if(!f){if(checked(D,T,p))return R('done','완료');return off(T)&&!use?R('rest','쉬는 날'):R('pre','점검 미실시',1)}
  const a=has('d1'),b=has('d2');if(a&&b)return R('done','완료');
+ // 교육 후 점검은 그 실습장의 마지막 교육이 끝난 뒤에 챙긴다. 교육에 쓰지 않는 곳은 그날 교육이 모두 끝난 뒤(교육이 없으면 낮 12시)
+ const q=D.lessons.filter(l=>l.date===T),pm=(o.hm||'')>=(use?lastEnd(q.filter(l=>pls(l).includes(p))):[lastEnd(q),'12:00'].sort()[1]);
  if(!a&&!b&&!use){if(off(T))return R('rest','쉬는 날');if(f.sea&&(T.slice(5)<'06-22'||T.slice(5)>'09-14'))return R('rest','점검 기간 아님')}
- return a?R('post','교육 후 점검 미실시',pm?1:0):b||!pm?R('pre','교육 전 점검 미실시',1):R('both','교육 전·후 점검 미실시',1)};
+ return a?pm?R('post','교육 후 점검 미실시',1):R('post','교육 전 점검 완료'):b||!pm?R('pre','교육 전 점검 미실시',1):R('both','교육 전·후 점검 미실시',1)};
 // 처음 써 볼 때 넣는 가상 자료. 넣는 날을 기준으로 앞뒤 날짜를 잡는다
 const COURSES=['시민안전교육(개인)','시민안전교육(단체)','시민안전교육(소방안전관리자)','소방분야 진로탐색(하절기)','소방분야 진로탐색(하절기외)','생존수영','전문교육'],PLACES=['피난기구 실습장','응급처치 실습장','옥내소화전 실습장','비상탈출 실습장','생존수영장'];
 // 첫 판의 이름을 그대로 쓰고 있으면 새 이름으로 바꾼다. 크루가 고친 목록은 건드리지 않는다
@@ -107,6 +116,6 @@ function sample(T){const D={lessons:[],checks:[],reports:[],items:[],laws:[],tmr
  const LS=sortL(D.lessons.filter(l=>l.done!=null)).slice(-4,-1);LS.forEach((l,i)=>D.logs.push({id:l.id,date:l.date,kind:kindOf(l.course,l.date),tg:[],sub:[0,1,2],pre:[0,1,2],post:[0,1],acc:'없음',st:[1,2,0,0],att:l.done,sv:l.done-(i%2),prof:'팀원 '+'가나다'[i],note:'',by:'팀원 '+'가나다'[i],at:l.date}));
  D.sheets=[['d1',9,0],['d2',9,-1]].map(([k])=>({id:`${k}-${work(-1)}-3`,kind:k,date:work(-1),place:PLACES[2],r:Array(9).fill('o'),note:'',by:'팀원 가',at:work(-1),hm:k==='d1'?'08:40':'16:10'}));
  const y=+T.slice(0,4);D.conf={courses:COURSES,places:PLACES};D.set=[{id:'budget',v:{[y]:{total:12000000,used:2160000}}}];return D}
-root.M={off,facSt,fixConf,kindOf,cname,CNAMES,pct,st,hm,isSub,pls,due,undone,add,diff,wd,isWk,md,mdw,ym,today,addM,diffM,nextM,when,sum,sortL,mask,isPrivate,bookPrivate,need,short,checked,lastCheck,ready,todos,month,year,avg,sample,COURSES,PLACES};
+root.M={off,facSt,noLog,endT,lastEnd,fixConf,kindOf,cname,CNAMES,pct,st,hm,isSub,pls,due,undone,add,diff,wd,isWk,md,mdw,ym,today,addM,diffM,nextM,when,sum,sortL,mask,isPrivate,bookPrivate,need,short,checked,lastCheck,ready,todos,month,year,avg,sample,COURSES,PLACES};
 if(typeof module!=='undefined')module.exports=root.M;
 })(typeof window!=='undefined'?window:globalThis);
